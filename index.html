@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UGIEE! SuperTim — KPI, Absensi, Target Omset, Stock Opname & Penjualan</title>
+    <title>UGIEE! Signature — KPI, Absensi, Target Omset, Stock Opname & Penjualan</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
@@ -2294,7 +2294,7 @@
         function confirmLogout() {
             openConfirmModal({
                 title: 'Keluar dari Sesi?',
-                message: 'Anda akan keluar ke halaman gerbang login UGIEE! SuperTim.',
+                message: 'Anda akan keluar ke halaman gerbang login UGIEE! Signature.',
                 confirmText: 'Ya, Keluar',
                 onConfirm: () => {
                     saveSession(null);
@@ -3808,7 +3808,7 @@
                 });
 
             const reportText = [
-                `*LAPORAN HARIAN UGIEE! SuperTim*`,
+                `*LAPORAN HARIAN UGIEE! SIGNATURE*`,
                 `Tanggal: ${formatDateKeyIndo(activeDateKey)}`,
                 `Outlet: ${outlet.name}`,
                 `Petugas: ${emp.name} (${emp.position})`,
@@ -3837,7 +3837,7 @@
 
         function openOwnerCombinedWaModal() {
             const lines = [
-                `*REKAP GABUNGAN ${OUTLETS.length} OUTLET — UGIEE! SuperTim*`,
+                `*REKAP GABUNGAN ${OUTLETS.length} OUTLET — UGIEE! SIGNATURE*`,
                 `Tanggal: ${formatDateKeyIndo(activeDateKey)}`,
                 `==================================`
             ];
