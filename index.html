@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UGIEE! Signature — KPI, Absensi, Target Omset, Stock Opname & Penjualan</title>
+    <title>UGIEE! SuperTim — KPI, Absensi, Target Omset, Stock Opname & Penjualan</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
@@ -82,7 +82,7 @@
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-brand-teal selection:text-white pb-24 md:pb-12">
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-brand-teal selection:text-white pb-28">
 
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed top-3 right-3 left-3 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -104,7 +104,7 @@
                     <span class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-brand-bee text-brand-ink text-xs flex items-center justify-center font-black border-2 border-white">🐝</span>
                 </div>
                 <h1 class="text-xl sm:text-2xl font-black text-brand-ink tracking-tight">UGIEE! <span class="text-brand-teal">Signature</span></h1>
-                <p class="text-xs text-gray-500">Portal Absensi, KPI SOP, Stock Opname & Penjualan</p>
+                <p class="text-xs text-gray-500">Portal Absensi, KPI SOP, Stock Opname & Penjualan Lintas Cabang</p>
             </div>
 
             <!-- Switcher Portal Login -->
@@ -256,6 +256,12 @@
 
             <!-- Kanan: Live KPI Score Pill + Logout Button -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <!-- Indikator Status Sinkronisasi Cloud Real-Time -->
+                <div id="cloud-sync-pill" class="px-2 py-1.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-1.5" title="Status Sinkronisasi Real-Time">
+                    <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                    <span id="cloud-sync-label" class="text-[10px] sm:text-[11px] font-extrabold text-amber-800">Menghubungkan...</span>
+                </div>
+
                 <div id="header-kpi-pill" class="px-2.5 py-1.5 rounded-xl bg-brand-sageLight border border-brand-sageBorder flex items-center gap-1.5">
                     <span class="w-2 h-2 rounded-full bg-brand-teal animate-pulse"></span>
                     <span class="text-[11px] font-extrabold text-brand-ink">KPI: <span id="header-kpi-val" class="text-brand-teal">0%</span></span>
@@ -398,7 +404,7 @@
                         <!-- Absen Masuk -->
                         <div class="p-3.5 rounded-2xl border border-brand-sageBorder bg-brand-sageBg/40 flex flex-col justify-between gap-2.5">
                             <div class="flex items-center justify-between">
-                                <span class="text-[11px] font-extrabold uppercase text-gray-500">Absen Masuk</span>
+                                <span class="text-[11px] font-extrabold uppercase text-gray-500">Absen Masuk (Wajib Selfie)</span>
                                 <span id="clock-in-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-gray-200 text-gray-600">--:--</span>
                             </div>
                             <div class="flex items-center justify-between gap-2">
@@ -406,15 +412,15 @@
                                 <img id="clock-in-photo-preview" onclick="openPhotoPreviewModal(this.src, 'Bukti Selfie Absen Masuk')" class="hidden w-12 h-12 rounded-xl object-cover border-2 border-brand-teal cursor-pointer shadow-xs" alt="Selfie Masuk">
                             </div>
                             <div class="space-y-1.5">
-                                <label id="lbl-clock-in-photo" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-dashed border-brand-teal text-brand-teal text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer hover:bg-brand-sageLight/50 transition">
+                                <button type="button" onclick="openMandatorySelfieCamera('clockIn')"
+                                    class="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-dashed border-brand-teal text-brand-teal text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer hover:bg-brand-sageLight/50 transition">
                                     <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-                                    <span id="clock-in-photo-label-text">Ambil Selfie Masuk (Opsional)</span>
-                                    <input type="file" id="input-clock-in-photo" accept="image/*" capture="user" onchange="handleEvidencePhotoUpload(event, 'clockIn')" class="hidden">
-                                </label>
+                                    <span id="clock-in-photo-label-text">Ambil Selfie Kamera Depan (Wajib)</span>
+                                </button>
                                 <button id="btn-clock-in" onclick="handleClockIn()"
                                     class="w-full min-h-[48px] px-4 py-3 rounded-2xl bg-brand-teal active:bg-brand-tealDark disabled:opacity-50 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm transition">
-                                    <i data-lucide="log-in" class="w-4 h-4"></i>
-                                    <span>Absen Masuk</span>
+                                    <i data-lucide="camera" class="w-4 h-4"></i>
+                                    <span>Absen Masuk + Selfie</span>
                                 </button>
                             </div>
                         </div>
@@ -422,7 +428,7 @@
                         <!-- Absen Pulang -->
                         <div class="p-3.5 rounded-2xl border border-brand-sageBorder bg-brand-sageBg/40 flex flex-col justify-between gap-2.5">
                             <div class="flex items-center justify-between">
-                                <span class="text-[11px] font-extrabold uppercase text-gray-500">Absen Pulang</span>
+                                <span class="text-[11px] font-extrabold uppercase text-gray-500">Absen Pulang (Wajib Selfie)</span>
                                 <span id="clock-out-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-gray-200 text-gray-600">--:--</span>
                             </div>
                             <div class="flex items-center justify-between gap-2">
@@ -430,15 +436,15 @@
                                 <img id="clock-out-photo-preview" onclick="openPhotoPreviewModal(this.src, 'Bukti Selfie Absen Pulang')" class="hidden w-12 h-12 rounded-xl object-cover border-2 border-brand-bee cursor-pointer shadow-xs" alt="Selfie Pulang">
                             </div>
                             <div class="space-y-1.5">
-                                <label id="lbl-clock-out-photo" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-dashed border-amber-500 text-amber-900 text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer hover:bg-brand-beeLight/50 transition">
+                                <button type="button" onclick="openMandatorySelfieCamera('clockOut')"
+                                    class="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-dashed border-amber-500 text-amber-900 text-[11px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer hover:bg-brand-beeLight/50 transition">
                                     <i data-lucide="camera" class="w-3.5 h-3.5"></i>
-                                    <span id="clock-out-photo-label-text">Ambil Selfie Pulang (Opsional)</span>
-                                    <input type="file" id="input-clock-out-photo" accept="image/*" capture="user" onchange="handleEvidencePhotoUpload(event, 'clockOut')" class="hidden">
-                                </label>
+                                    <span id="clock-out-photo-label-text">Ambil Selfie Kamera Depan (Wajib)</span>
+                                </button>
                                 <button id="btn-clock-out" onclick="handleClockOut()" disabled
                                     class="w-full min-h-[48px] px-4 py-3 rounded-2xl bg-brand-bee active:bg-brand-beeGold disabled:opacity-40 text-brand-ink font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm transition">
-                                    <i data-lucide="log-out" class="w-4 h-4"></i>
-                                    <span>Absen Pulang</span>
+                                    <i data-lucide="camera" class="w-4 h-4"></i>
+                                    <span>Absen Pulang + Selfie</span>
                                 </button>
                             </div>
                         </div>
@@ -1484,39 +1490,106 @@
         </div>
     </div>
 
+    <!-- Modal Kamera Depan Otomatis Wajib Selfie Absensi -->
+    <div id="selfie-camera-modal" class="fixed inset-0 bg-black/85 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-brand-sageBorder space-y-3.5">
+            <div class="flex items-center justify-between pb-2 border-b border-brand-sageBorder">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-brand-teal text-white flex items-center justify-center">
+                        <i data-lucide="camera" class="w-4 h-4"></i>
+                    </span>
+                    <div>
+                        <h4 id="selfie-modal-title" class="text-sm sm:text-base font-black text-brand-ink">Selfie Wajib Absen Masuk</h4>
+                        <p class="text-[11px] text-gray-500">Kamera depan otomatis aktif • Pastikan wajah terlihat jelas</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeMandatorySelfieCamera()" class="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Area Live Video Kamera Depan & Hasil Jepretan -->
+            <div class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden bg-brand-ink border-2 border-brand-teal/40 flex items-center justify-center">
+                <video id="selfie-video-stream" autoplay playsinline muted class="w-full h-full object-cover -scale-x-100"></video>
+                <img id="selfie-captured-preview" src="" alt="Hasil Selfie" class="hidden w-full h-full object-cover">
+                <div id="selfie-camera-loading" class="absolute inset-0 bg-brand-ink/85 text-white flex flex-col items-center justify-center p-4 text-center gap-2">
+                    <i data-lucide="camera" class="w-8 h-8 text-brand-bee animate-pulse"></i>
+                    <span class="text-xs font-extrabold">Menyalakan kamera depan...</span>
+                    <span class="text-[10px] text-white/75">Izinkan akses kamera pada browser Anda jika diminta</span>
+                </div>
+            </div>
+
+            <!-- Fallback Upload Kamera Depan Jika Browser Memblokir Live Stream -->
+            <div id="selfie-fallback-wrap" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-200 text-center space-y-2">
+                <p class="text-[11px] font-bold text-amber-900">Akses kamera live tidak tersedia di perangkat/frame ini. Gunakan tombol kamera depan di bawah:</p>
+                <label class="w-full min-h-[42px] px-4 py-2 rounded-xl bg-brand-bee text-brand-ink font-extrabold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer">
+                    <i data-lucide="camera" class="w-4 h-4"></i>
+                    <span>Buka Kamera Selfie Perangkat</span>
+                    <input type="file" id="selfie-fallback-file-input" accept="image/*" capture="user" onchange="handleFallbackSelfieFile(event)" class="hidden">
+                </label>
+            </div>
+
+            <!-- Tombol Kontrol Jepret & Konfirmasi Absen -->
+            <div id="selfie-controls-live" class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeMandatorySelfieCamera()"
+                    class="min-h-[46px] px-4 py-2.5 rounded-2xl bg-gray-100 text-gray-700 font-bold text-xs sm:text-sm">
+                    Batal
+                </button>
+                <button type="button" id="btn-capture-selfie" onclick="captureSelfieSnapshot()"
+                    class="min-h-[46px] px-4 py-2.5 rounded-2xl bg-brand-teal active:bg-brand-tealDark text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md">
+                    <i data-lucide="aperture" class="w-4 h-4"></i>
+                    <span>Ambil Foto Selfie</span>
+                </button>
+            </div>
+
+            <div id="selfie-controls-confirm" class="hidden grid-cols-2 gap-2.5">
+                <button type="button" onclick="retakeMandatorySelfie()"
+                    class="min-h-[46px] px-4 py-2.5 rounded-2xl bg-gray-100 text-gray-700 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    <span>Foto Ulang</span>
+                </button>
+                <button type="button" id="btn-submit-selfie-attendance" onclick="confirmAndSubmitSelfieAttendance()"
+                    class="min-h-[46px] px-4 py-2.5 rounded-2xl bg-brand-bee active:bg-brand-beeGold text-brand-ink font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow-md">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    <span id="btn-submit-selfie-text">Simpan & Absen Sekarang</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ========================================== -->
     <!-- STICKY MOBILE BOTTOM NAVIGATION BAR        -->
     <!-- ========================================== -->
-    <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-brand-sageBorder shadow-[0_-6px_24px_rgba(21,152,126,0.12)] safe-pb">
-        <div class="grid grid-cols-5 gap-1 px-1.5 pt-2">
+    <nav id="mobile-bottom-nav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t-2 border-brand-sageBorder shadow-[0_-6px_24px_rgba(21,152,126,0.14)] safe-pb">
+        <div class="max-w-3xl mx-auto grid grid-cols-5 gap-1 sm:gap-2 px-1.5 sm:px-3 pt-2">
             <button type="button" onclick="mobileNavJump('sec-absen-omset')" data-nav="sec-absen-omset"
                 class="mob-nav-btn min-h-[58px] py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 text-brand-teal bg-brand-sageLight/90 font-extrabold active:scale-95 transition">
                 <i data-lucide="clock" class="w-5 h-5"></i>
-                <span class="text-[10px] tracking-tight leading-none text-center">ABSEN</span>
+                <span class="text-[10px] sm:text-xs tracking-tight leading-none text-center">ABSEN</span>
             </button>
 
             <button type="button" onclick="mobileNavJump('sec-kpi-sop')" data-nav="sec-kpi-sop"
                 class="mob-nav-btn min-h-[58px] py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 text-gray-500 font-bold active:scale-95 transition">
                 <i data-lucide="check-square" class="w-5 h-5"></i>
-                <span class="text-[10px] tracking-tight leading-none text-center">KPI SOP</span>
+                <span class="text-[10px] sm:text-xs tracking-tight leading-none text-center">KPI SOP</span>
             </button>
 
             <button type="button" onclick="mobileNavJump('sec-stock-opname')" data-nav="sec-stock-opname"
                 class="mob-nav-btn min-h-[58px] py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 text-gray-500 font-bold active:scale-95 transition">
                 <i data-lucide="package-check" class="w-5 h-5"></i>
-                <span class="text-[10px] tracking-tight leading-none text-center">STOK</span>
+                <span class="text-[10px] sm:text-xs tracking-tight leading-none text-center">STOK</span>
             </button>
 
             <button type="button" onclick="mobileNavJump('sec-outlet-sales')" data-nav="sec-outlet-sales"
                 class="mob-nav-btn min-h-[58px] py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 text-gray-500 font-bold active:scale-95 transition">
                 <i data-lucide="cup-soda" class="w-5 h-5"></i>
-                <span class="text-[10px] tracking-tight leading-none text-center">PENJUALAN</span>
+                <span class="text-[10px] sm:text-xs tracking-tight leading-none text-center">PENJUALAN</span>
             </button>
 
             <button type="button" onclick="mobileNavJump('sec-petty-cash')" data-nav="sec-petty-cash"
                 class="mob-nav-btn min-h-[58px] py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 text-gray-500 font-bold active:scale-95 transition">
                 <i data-lucide="wallet" class="w-5 h-5"></i>
-                <span class="text-[10px] tracking-tight leading-none text-center">KAS KECIL</span>
+                <span class="text-[10px] sm:text-xs tracking-tight leading-none text-center">KAS KECIL</span>
             </button>
         </div>
     </nav>
@@ -1524,7 +1597,79 @@
     <!-- ========================================== -->
     <!-- LOGIKA JAVASCRIPT LENGKAP                  -->
     <!-- ========================================== -->
-    <script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // INISIALISASI FIREBASE & CLOUD SYNC ENGINE
+        // ==========================================
+        const DEFAULT_USER_FIREBASE_CONFIG = {
+            apiKey: "AIzaSyBTGcb_cjDpXLvy_JYksI7PS1mJ6UPLNl0",
+            authDomain: "ugieesupertim.firebaseapp.com",
+            databaseURL: "https://ugieesupertim-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "ugieesupertim",
+            storageBucket: "ugieesupertim.firebasestorage.app",
+            messagingSenderId: "473477309382",
+            appId: "1:473477309382:web:f2090594dde8131cf208c7",
+            measurementId: "G-4Q9XW7TCVD"
+        };
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ugieesupertim-prod';
+        let firebaseConfig = DEFAULT_USER_FIREBASE_CONFIG;
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                firebaseConfig = typeof __firebase_config === 'string'
+                    ? JSON.parse(__firebase_config)
+                    : __firebase_config;
+            }
+        } catch (err) {
+            console.warn('Menggunakan konfigurasi Firebase default project:', err);
+        }
+
+        let fbApp = null;
+        let fbAuth = null;
+        let fbDb = null;
+        let fbUser = null;
+        let isApplyingRemoteSnapshot = false;
+        let cloudSaveTimer = null;
+
+        function updateCloudSyncBadge(status, labelText) {
+            const pill = document.getElementById('cloud-sync-pill');
+            const dot = document.getElementById('cloud-sync-dot');
+            const lbl = document.getElementById('cloud-sync-label');
+            if (!pill || !dot || !lbl) return;
+
+            lbl.textContent = labelText;
+            if (status === 'live') {
+                pill.className = 'px-2 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center gap-1.5';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                lbl.className = 'text-[10px] sm:text-[11px] font-extrabold text-emerald-800';
+            } else if (status === 'syncing') {
+                pill.className = 'px-2 py-1.5 rounded-xl bg-sky-50 border border-sky-200 flex items-center gap-1.5';
+                dot.className = 'w-2 h-2 rounded-full bg-sky-500 animate-ping';
+                lbl.className = 'text-[10px] sm:text-[11px] font-extrabold text-sky-800';
+            } else {
+                pill.className = 'px-2 py-1.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center gap-1.5';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                lbl.className = 'text-[10px] sm:text-[11px] font-extrabold text-amber-800';
+            }
+        }
+
+        if (firebaseConfig && firebaseConfig.apiKey) {
+            try {
+                fbApp = initializeApp(firebaseConfig);
+                fbAuth = getAuth(fbApp);
+                fbDb = getFirestore(fbApp);
+            } catch (err) {
+                console.error('Gagal inisialisasi Firebase:', err);
+                updateCloudSyncBadge('offline', 'Mode Lokal');
+            }
+        } else {
+            updateCloudSyncBadge('offline', 'Mode Lokal');
+        }
+
         const STORAGE_KEY = 'ugiee_signature_mobile_v9';
         const SESSION_KEY = 'ugiee_signature_session_v9';
 
@@ -1889,38 +2034,315 @@
             } catch (e) {
                 console.warn('Gagal menyimpan ke localStorage:', e);
             }
+            if (!isApplyingRemoteSnapshot) {
+                scheduleCloudSync();
+            }
         }
 
         // ==========================================
-        // GLOBAL UI STATE, SESSION & ACCESSORS
+        // SINKRONISASI FIRESTORE REAL-TIME (2 ARAH)
+        // ==========================================
+        function getPublicSyncCollection() {
+            return collection(fbDb, 'artifacts', appId, 'public', 'data', 'ugiee_realtime_sync');
+        }
+
+        function getPublicSyncDoc(docName) {
+            return doc(fbDb, 'artifacts', appId, 'public', 'data', 'ugiee_realtime_sync', docName);
+        }
+
+        function scheduleCloudSync() {
+            if (!fbDb || !fbUser) return;
+            updateCloudSyncBadge('syncing', 'Menyimpan...');
+            clearTimeout(cloudSaveTimer);
+            cloudSaveTimer = setTimeout(() => {
+                pushDatabaseToFirestore();
+            }, 350);
+        }
+
+        async function pushDatabaseToFirestore() {
+            if (!fbDb || !fbUser) return;
+            try {
+                const nowIso = new Date().toISOString();
+                // 1. Dokumen Konfigurasi Pusat & Master Data (Owner <-> Karyawan)
+                await setDoc(getPublicSyncDoc('master_config'), {
+                    payload: JSON.stringify({
+                        settings: db.settings,
+                        employees: db.employees,
+                        sopTemplates: db.sopTemplates,
+                        outletSopTemplates: db.outletSopTemplates,
+                        masterMaterials: db.masterMaterials,
+                        menuItems: db.menuItems
+                    }),
+                    updatedAt: nowIso
+                }, { merge: true });
+
+                // 2. Dokumen Operasional Harian (Absen, Checklist SOP, Omset, Opname, Penjualan, Kas)
+                await setDoc(getPublicSyncDoc(`daily_${activeDateKey}`), {
+                    dateKey: activeDateKey,
+                    payload: JSON.stringify({
+                        userRecords: db.userRecords?.[activeDateKey] || {},
+                        outletOpnames: db.outletOpnames?.[activeDateKey] || {},
+                        outletSales: db.outletSales?.[activeDateKey] || {},
+                        outletExpenses: db.outletExpenses?.[activeDateKey] || {}
+                    }),
+                    updatedAt: nowIso
+                }, { merge: true });
+
+                updateCloudSyncBadge('live', 'Cloud Live');
+            } catch (err) {
+                console.error('Gagal sinkronisasi ke Firestore:', err);
+                updateCloudSyncBadge('offline', 'Gagal Sync');
+            }
+        }
+
+        function startFirestoreRealtimeListeners() {
+            if (!fbDb || !fbUser) return;
+            const colRef = getPublicSyncCollection();
+
+            onSnapshot(colRef, (snapshot) => {
+                if (snapshot.empty) {
+                    // Unggah data awal jika cloud masih kosong
+                    pushDatabaseToFirestore();
+                    return;
+                }
+
+                let hasChanges = false;
+                snapshot.forEach((docSnap) => {
+                    if (docSnap.metadata.hasPendingWrites) return;
+                    const data = docSnap.data();
+                    if (!data || !data.payload) return;
+
+                    try {
+                        const parsed = JSON.parse(data.payload);
+                        if (docSnap.id === 'master_config') {
+                            if (parsed.settings) db.settings = parsed.settings;
+                            if (Array.isArray(parsed.employees) && parsed.employees.length > 0) db.employees = parsed.employees;
+                            if (Array.isArray(parsed.sopTemplates)) db.sopTemplates = parsed.sopTemplates;
+                            if (parsed.outletSopTemplates) db.outletSopTemplates = parsed.outletSopTemplates;
+                            if (Array.isArray(parsed.masterMaterials)) db.masterMaterials = parsed.masterMaterials;
+                            if (Array.isArray(parsed.menuItems)) db.menuItems = parsed.menuItems;
+                            hasChanges = true;
+                        } else if (docSnap.id.startsWith('daily_') && data.dateKey) {
+                            const dk = data.dateKey;
+                            if (!db.userRecords) db.userRecords = {};
+                            if (!db.outletOpnames) db.outletOpnames = {};
+                            if (!db.outletSales) db.outletSales = {};
+                            if (!db.outletExpenses) db.outletExpenses = {};
+
+                            db.userRecords[dk] = parsed.userRecords || {};
+                            db.outletOpnames[dk] = parsed.outletOpnames || {};
+                            db.outletSales[dk] = parsed.outletSales || {};
+                            db.outletExpenses[dk] = parsed.outletExpenses || {};
+                            hasChanges = true;
+                        }
+                    } catch (parseErr) {
+                        console.warn('Gagal memproses snapshot Firestore:', parseErr);
+                    }
+                });
+
+                updateCloudSyncBadge('live', 'Cloud Live');
+                if (hasChanges) {
+                    isApplyingRemoteSnapshot = true;
+                    try {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+                    } catch (e) {}
+                    renderAll();
+                    isApplyingRemoteSnapshot = false;
+                }
+            }, (error) => {
+                console.error('Error listener Firestore real-time:', error);
+                updateCloudSyncBadge('offline', 'Koneksi Terputus');
+            });
+        }
+
+        async function initFirebaseRealtime() {
+            if (!fbAuth || !fbDb) return;
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(fbAuth, __initial_auth_token);
+                    fbUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(fbAuth);
+                    fbUser = cred.user;
+                }
+                if (fbUser) {
+                    updateCloudSyncBadge('live', 'Cloud Live');
+                    startFirestoreRealtimeListeners();
+                }
+            } catch (authErr) {
+                console.error('Autentikasi Firebase gagal:', authErr);
+                updateCloudSyncBadge('offline', 'Mode Lokal');
+            }
+        }
+
+        function saveSession(sessionObj) {
+            currentSession = sessionObj;
+            try {
+                if (sessionObj) localStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj));
+                else localStorage.removeItem(SESSION_KEY);
+            } catch (e) {}
+        }
+
+        function loadSession() {
+            try {
+                const raw = localStorage.getItem(SESSION_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        // ==========================================
+        // HELPER KARYAWAN, OUTLET & AUTENTIKASI LOGIN
+        // ==========================================
+        function getEmployeesList() {
+            if (!Array.isArray(db.employees) || db.employees.length === 0) {
+                db.employees = JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
+            }
+            return db.employees;
+        }
+
+        function getEmployeeUser(empId) {
+            const list = getEmployeesList();
+            return list.find(u => u.id === empId) || list[0];
+        }
+
+        function getOutletObj(outletId) {
+            return OUTLETS.find(o => o.id === outletId) || OUTLETS[0];
+        }
+
+        function getPrimaryEmployeeForOutlet(outletId) {
+            const list = getEmployeesList();
+            return list.find(u => u.outletId === outletId) || list[0];
+        }
+
+        function switchAuthLoginTab(tab) {
+            const empTab = document.getElementById('auth-tab-employee');
+            const ownerTab = document.getElementById('auth-tab-owner');
+            const empForm = document.getElementById('employee-login-form');
+            const ownerForm = document.getElementById('owner-login-form');
+            if (!empTab || !ownerTab || !empForm || !ownerForm) return;
+
+            if (tab === 'owner') {
+                ownerTab.className = 'min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-brand-bee text-brand-ink transition';
+                empTab.className = 'min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 text-gray-600 transition';
+                empForm.classList.add('hidden');
+                ownerForm.classList.remove('hidden');
+            } else {
+                empTab.className = 'min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-brand-teal text-white transition';
+                ownerTab.className = 'min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 text-gray-600 transition';
+                ownerForm.classList.add('hidden');
+                empForm.classList.remove('hidden');
+            }
+        }
+
+        function handleEmployeeLogin(event) {
+            event.preventDefault();
+            const outletId = document.getElementById('login-outlet-select')?.value;
+            const username = (document.getElementById('login-emp-username')?.value || '').trim().toLowerCase();
+            const password = (document.getElementById('login-emp-password')?.value || '').trim();
+
+            const list = getEmployeesList();
+            const matchedUser = list.find(u => u.username.toLowerCase() === username && u.password === password);
+            if (!matchedUser) {
+                showToast('Username atau Password Karyawan salah!', 'error');
+                return;
+            }
+            if (outletId && matchedUser.outletId !== outletId) {
+                const assignedOutlet = getOutletObj(matchedUser.outletId).name;
+                showToast(`Akun "${matchedUser.name}" terdaftar di ${assignedOutlet}. Pilih outlet yang sesuai.`, 'warning');
+                return;
+            }
+
+            saveSession({ role: 'employee', employeeId: matchedUser.id, outletId: matchedUser.outletId });
+            renderAll();
+            showToast(`Selamat datang, ${matchedUser.name}!`);
+        }
+
+        function quickDemoEmployeeLogin(empId) {
+            const emp = getEmployeeUser(empId);
+            if (!emp) return;
+            saveSession({ role: 'employee', employeeId: emp.id, outletId: emp.outletId });
+            renderAll();
+            showToast(`Login berhasil sebagai ${emp.name}`);
+        }
+
+        function handleOwnerLogin(event) {
+            event.preventDefault();
+            const username = (document.getElementById('login-owner-username')?.value || '').trim().toLowerCase();
+            const password = (document.getElementById('login-owner-password')?.value || '').trim();
+
+            const validUser = (db.settings?.ownerUsername || 'owner').toLowerCase();
+            const validPass = db.settings?.ownerPassword || '1234';
+
+            if (username !== validUser || password !== validPass) {
+                showToast('Username atau Password/PIN Owner salah!', 'error');
+                return;
+            }
+
+            saveSession({ role: 'owner' });
+            renderAll();
+            showToast('Berhasil masuk ke Dashboard Owner Pusat!');
+        }
+
+        function quickDemoOwnerLogin() {
+            saveSession({ role: 'owner' });
+            renderAll();
+            showToast('Login Owner Pusat berhasil!');
+        }
+
+        function confirmLogout() {
+            openConfirmModal({
+                title: 'Keluar dari Sesi?',
+                message: 'Anda akan keluar ke halaman gerbang login UGIEE! SuperTim.',
+                confirmText: 'Ya, Keluar',
+                onConfirm: () => {
+                    saveSession(null);
+                    renderAll();
+                    showToast('Anda telah keluar dari sesi.');
+                }
+            });
+        }
+
+        function changeActiveDate(deltaDays) {
+            activeDateKey = addDaysToDateKey(activeDateKey, deltaDays);
+            renderAll();
+            if (fbDb && fbUser) {
+                pushDatabaseToFirestore();
+            }
+        }
+
+        // ==========================================
+        // STATE GLOBAL & HELPER WAKTU / DATA HARIAN
         // ==========================================
         function getWitaDateObj() {
             const now = new Date();
-            const utcMs = now.getTime() + (now.getTimezoneOffset() * 60000);
-            return new Date(utcMs + (8 * 3600000));
+            const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+            return new Date(utc + (3600000 * 8));
         }
 
         function getTodayDateKey() {
             const d = getWitaDateObj();
-            const yyyy = d.getFullYear();
-            const mm = String(d.getMonth() + 1).padStart(2, '0');
-            const dd = String(d.getDate()).padStart(2, '0');
-            return `${yyyy}-${mm}-${dd}`;
+            const y = d.getFullYear();
+            const m = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${y}-${m}-${day}`;
         }
 
         function addDaysToDateKey(dateKey, deltaDays) {
             const [y, m, d] = dateKey.split('-').map(Number);
             const dt = new Date(Date.UTC(y, m - 1, d + deltaDays));
-            const yyyy = dt.getUTCFullYear();
-            const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
-            const dd = String(dt.getUTCDate()).padStart(2, '0');
-            return `${yyyy}-${mm}-${dd}`;
+            const ny = dt.getUTCFullYear();
+            const nm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+            const nd = String(dt.getUTCDate()).padStart(2, '0');
+            return `${ny}-${nm}-${nd}`;
         }
 
         function formatDateKeyIndo(dateKey) {
-            const [y, m, d] = dateKey.split('-').map(Number);
+            if (!dateKey) return '-';
             const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            return `${String(d).padStart(2, '0')} ${months[(m || 1) - 1]} ${y}`;
+            const [y, m, d] = dateKey.split('-').map(Number);
+            return `${d} ${months[(m || 1) - 1]} ${y}`;
         }
 
         function formatShortTime(dateObj) {
@@ -1929,44 +2351,59 @@
             return `${hh}:${mm}`;
         }
 
-        function formatRupiah(num) {
-            const val = Math.round(Number(num) || 0);
-            return 'Rp ' + val.toLocaleString('id-ID');
+        function formatRupiah(amount) {
+            const num = Math.round(Number(amount) || 0);
+            return 'Rp ' + num.toLocaleString('id-ID');
         }
+
+        let currentSession = loadSession();
+        let activeDateKey = getTodayDateKey();
+        let activeSopCategory = 'ALL';
+        let activeQuickFilter = 'ALL';
+        let activeSalesCategory = 'ALL';
+        let activeOwnerTab = 'opname-recap';
+        let activeOwnerSopCategory = 'ALL';
+        let activeOwnerSopMonitorStatus = 'ALL';
 
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
             if (!container) return;
             const toast = document.createElement('div');
-            const bgClass = type === 'error'
-                ? 'bg-red-600 text-white'
-                : (type === 'warning' ? 'bg-amber-500 text-brand-ink' : 'bg-brand-ink text-white');
-            toast.className = `${bgClass} px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 pointer-events-auto transition-all duration-300`;
-            toast.innerHTML = `<span class="w-2 h-2 rounded-full bg-brand-bee shrink-0"></span><span class="flex-1">${message}</span>`;
+            const styles = {
+                success: 'bg-brand-ink text-white border-brand-teal',
+                warning: 'bg-amber-900 text-amber-50 border-amber-400',
+                error: 'bg-red-900 text-red-50 border-red-400'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border-l-4 shadow-xl text-xs sm:text-sm font-bold flex items-center justify-between gap-3 transition-all duration-300 ${styles[type] || styles.success}`;
+            toast.innerHTML = `<span>${message}</span>`;
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-6px)';
                 setTimeout(() => toast.remove(), 300);
-            }, 3000);
+            }, 3200);
         }
 
         function openConfirmModal({ title, message, confirmText = 'Ya, Lanjutkan', onConfirm }) {
             const modal = document.getElementById('custom-modal');
-            if (!modal) return;
-            document.getElementById('modal-title').textContent = title;
-            document.getElementById('modal-message').textContent = message;
-            const btnConfirm = document.getElementById('modal-confirm');
+            const titleEl = document.getElementById('modal-title');
+            const msgEl = document.getElementById('modal-message');
             const btnCancel = document.getElementById('modal-cancel');
+            const btnConfirm = document.getElementById('modal-confirm');
+            if (!modal || !btnCancel || !btnConfirm) return;
+
+            titleEl.textContent = title || 'Konfirmasi';
+            msgEl.textContent = message || '';
             btnConfirm.textContent = confirmText;
 
-            const close = () => {
+            const closeModal = () => {
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
             };
 
-            btnCancel.onclick = close;
+            btnCancel.onclick = closeModal;
             btnConfirm.onclick = () => {
-                close();
+                closeModal();
                 if (typeof onConfirm === 'function') onConfirm();
             };
 
@@ -1977,74 +2414,60 @@
         function confirmResetDemoData() {
             openConfirmModal({
                 title: 'Reset Data Demo Awal?',
-                message: 'Seluruh data absensi, checklist, stock opname, penjualan, dan akun tambahan akan dikembalikan ke pengaturan awal.',
+                message: 'Seluruh catatan absensi, checklist SOP, stock opname, penjualan, dan kas akan dikembalikan ke kondisi awal.',
                 confirmText: 'Ya, Reset Semua',
                 onConfirm: () => {
                     db = buildDefaultDatabase();
                     saveDatabase();
                     renderAll();
-                    showToast('Data demo awal berhasil dipulihkan.');
+                    showToast('Data demo berhasil direset ke awal.');
                 }
             });
         }
 
         function getUserRecord(dateKey, empId) {
+            if (!db.userRecords) db.userRecords = {};
             if (!db.userRecords[dateKey]) db.userRecords[dateKey] = {};
             if (!db.userRecords[dateKey][empId]) {
                 db.userRecords[dateKey][empId] = {
                     clockIn: null,
                     clockOut: null,
-                    pendingClockInPhoto: null,
-                    pendingClockOutPhoto: null,
-                    closingPhoto: null,
                     completedTasks: {},
                     revenueAchieved: 0,
-                    autoSyncSales: true
+                    autoSyncSales: true,
+                    closingPhoto: null
                 };
             }
             return db.userRecords[dateKey][empId];
         }
 
-        function getOrInitOutletExpenses(dateKey, outletId) {
-            if (!db.outletExpenses) db.outletExpenses = {};
-            if (!db.outletExpenses[dateKey]) db.outletExpenses[dateKey] = {};
-            if (!Array.isArray(db.outletExpenses[dateKey][outletId])) {
-                db.outletExpenses[dateKey][outletId] = [];
-            }
-            return db.outletExpenses[dateKey][outletId];
-        }
-
-        function computeOutletExpenseTotal(dateKey, outletId) {
-            const list = getOrInitOutletExpenses(dateKey, outletId);
-            return list.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-        }
-
         function getPreviousDayFinalStockMap(dateKey, outletId) {
             const prevDateKey = addDaysToDateKey(dateKey, -1);
             const prevOpname = db.outletOpnames?.[prevDateKey]?.[outletId];
-            const map = {};
-            if (prevOpname && prevOpname.entries) {
-                Object.keys(prevOpname.entries).forEach(matId => {
-                    const e = prevOpname.entries[matId];
-                    map[matId] = Math.round(((Number(e.initial) || 0) + (Number(e.in) || 0) - (Number(e.out) || 0)) * 100) / 100;
-                });
-                return { hasPrevDay: true, prevDateKey, map };
+            if (!prevOpname || !prevOpname.entries) {
+                return { hasPrevDay: false, prevDateKey, stockMap: {} };
             }
-            return { hasPrevDay: false, prevDateKey, map };
+            const stockMap = {};
+            Object.entries(prevOpname.entries).forEach(([matId, entry]) => {
+                const fin = (Number(entry.initial) || 0) + (Number(entry.in) || 0) - (Number(entry.out) || 0);
+                stockMap[matId] = Math.max(0, Math.round(fin * 100) / 100);
+            });
+            return { hasPrevDay: true, prevDateKey, stockMap };
         }
 
         function getOrInitOutletOpname(dateKey, outletId, filledBy = '') {
+            if (!db.outletOpnames) db.outletOpnames = {};
             if (!db.outletOpnames[dateKey]) db.outletOpnames[dateKey] = {};
-            const { hasPrevDay, map: prevFinalMap } = getPreviousDayFinalStockMap(dateKey, outletId);
+            const { hasPrevDay, stockMap } = getPreviousDayFinalStockMap(dateKey, outletId);
             const outletMaterials = getMaterialsForOutlet(outletId);
 
             if (!db.outletOpnames[dateKey][outletId]) {
                 const entries = {};
                 outletMaterials.forEach(mat => {
-                    const initVal = hasPrevDay && prevFinalMap[mat.id] !== undefined
-                        ? prevFinalMap[mat.id]
+                    const initial = hasPrevDay && stockMap[mat.id] !== undefined
+                        ? stockMap[mat.id]
                         : (Number(mat.initialStock) || 0);
-                    entries[mat.id] = { initial: initVal, in: 0, out: 0 };
+                    entries[mat.id] = { initial, in: 0, out: 0 };
                 });
                 db.outletOpnames[dateKey][outletId] = {
                     locked: false,
@@ -2054,14 +2477,13 @@
                 };
             } else {
                 const opname = db.outletOpnames[dateKey][outletId];
+                if (!opname.entries) opname.entries = {};
                 outletMaterials.forEach(mat => {
-                    const expectedInit = hasPrevDay && prevFinalMap[mat.id] !== undefined
-                        ? prevFinalMap[mat.id]
-                        : (Number(mat.initialStock) || 0);
                     if (!opname.entries[mat.id]) {
-                        opname.entries[mat.id] = { initial: expectedInit, in: 0, out: 0 };
-                    } else if (!opname.locked) {
-                        opname.entries[mat.id].initial = expectedInit;
+                        const initial = hasPrevDay && stockMap[mat.id] !== undefined
+                            ? stockMap[mat.id]
+                            : (Number(mat.initialStock) || 0);
+                        opname.entries[mat.id] = { initial, in: 0, out: 0 };
                     }
                 });
             }
@@ -2069,12 +2491,16 @@
         }
 
         function getOrInitOutletSales(dateKey, outletId, filledBy = '') {
+            if (!db.outletSales) db.outletSales = {};
             if (!db.outletSales[dateKey]) db.outletSales[dateKey] = {};
             if (!db.outletSales[dateKey][outletId]) {
                 db.outletSales[dateKey][outletId] = {
                     filledBy,
                     quantities: {}
                 };
+            }
+            if (!db.outletSales[dateKey][outletId].quantities) {
+                db.outletSales[dateKey][outletId].quantities = {};
             }
             return db.outletSales[dateKey][outletId];
         }
@@ -2092,171 +2518,23 @@
             return { totalCups, totalRevenue };
         }
 
-        let activeDateKey = getTodayDateKey();
-        let currentSession = loadSession(); // { role: 'employee' | 'owner', employeeId?, outletId? }
-        let activeSopCategory = 'ALL';
-        let activeOwnerSopCategory = 'ALL';
-        let activeOwnerSopMonitorStatus = 'ALL';
-        let activeQuickFilter = 'ALL';
-        let activeSalesCategory = 'ALL';
-        let activeOwnerTab = 'opname-recap';
-
-        function loadSession() {
-            try {
-                const raw = localStorage.getItem(SESSION_KEY);
-                return raw ? JSON.parse(raw) : null;
-            } catch (e) {
-                return null;
+        function getOrInitOutletExpenses(dateKey, outletId) {
+            if (!db.outletExpenses) db.outletExpenses = {};
+            if (!db.outletExpenses[dateKey]) db.outletExpenses[dateKey] = {};
+            if (!Array.isArray(db.outletExpenses[dateKey][outletId])) {
+                db.outletExpenses[dateKey][outletId] = [];
             }
+            return db.outletExpenses[dateKey][outletId];
         }
 
-        function saveSession(sessionObj) {
-            currentSession = sessionObj;
-            try {
-                if (sessionObj) localStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj));
-                else localStorage.removeItem(SESSION_KEY);
-            } catch (e) {}
+        function computeOutletExpenseTotal(dateKey, outletId) {
+            const list = getOrInitOutletExpenses(dateKey, outletId);
+            return list.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         }
 
-        function getEmployeesList() {
-            if (!Array.isArray(db.employees) || db.employees.length === 0) {
-                db.employees = JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
-            }
-            return db.employees;
-        }
-
-        function getOutletObj(outletId) {
-            return OUTLETS.find(o => o.id === outletId) || OUTLETS[0];
-        }
-
-        function getEmployeeUser(empId) {
-            const list = getEmployeesList();
-            return list.find(e => e.id === empId) || list[0];
-        }
-
-        function getPrimaryEmployeeForOutlet(outletId) {
-            const list = getEmployeesList();
-            const empInOutlet = list.find(e => e.outletId === outletId);
-            if (!empInOutlet) return list[0];
-            // Pilih karyawan yang sudah memiliki catatan absen / tugas hari ini jika ada
-            const activeToday = list.find(e => e.outletId === outletId && db.userRecords[activeDateKey]?.[e.id]?.clockIn);
-            return activeToday || empInOutlet;
-        }
-
-        // ==========================================
-        // AUTHENTICATION & PORTAL LOGIN HANDLERS
-        // ==========================================
-        function switchAuthLoginTab(tab) {
-            const btnEmp = document.getElementById('auth-tab-employee');
-            const btnOwn = document.getElementById('auth-tab-owner');
-            const formEmp = document.getElementById('employee-login-form');
-            const formOwn = document.getElementById('owner-login-form');
-
-            if (tab === 'owner') {
-                btnEmp.className = 'min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 text-gray-600 transition';
-                btnOwn.className = 'min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-brand-teal text-white transition';
-                formEmp.classList.add('hidden');
-                formOwn.classList.remove('hidden');
-            } else {
-                btnEmp.className = 'min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-brand-teal text-white transition';
-                btnOwn.className = 'min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 text-gray-600 transition';
-                formEmp.classList.remove('hidden');
-                formOwn.classList.add('hidden');
-            }
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function renderAuthGatewayQuickButtons() {
-            const container = document.getElementById('demo-employee-quick-btns');
-            if (!container) return;
-            const list = getEmployeesList();
-            container.innerHTML = list.map(emp => {
-                const oName = getOutletObj(emp.outletId).name;
-                return `
-                    <button type="button" onclick="quickDemoEmployeeLogin('${emp.id}')"
-                        class="w-full py-2 px-3 rounded-xl bg-brand-sageBg hover:bg-brand-sageLight border border-brand-sageBorder flex items-center justify-between text-left transition">
-                        <span class="text-xs font-extrabold text-brand-ink">${emp.name} <span class="text-gray-500 font-semibold">(${oName})</span></span>
-                        <span class="text-[10px] font-black px-2 py-0.5 rounded bg-white text-brand-teal border border-brand-sageBorder">${emp.username} / ${emp.password}</span>
-                    </button>
-                `;
-            }).join('');
-        }
-
-        function quickDemoEmployeeLogin(empId) {
-            const emp = getEmployeeUser(empId);
-            if (!emp) return;
-            document.getElementById('login-outlet-select').value = emp.outletId;
-            document.getElementById('login-emp-username').value = emp.username;
-            document.getElementById('login-emp-password').value = emp.password;
-            saveSession({ role: 'employee', employeeId: emp.id, outletId: emp.outletId });
-            renderAll();
-            showToast(`Berhasil login sebagai ${emp.name} (${getOutletObj(emp.outletId).name})`);
-        }
-
-        function handleEmployeeLogin(e) {
-            e.preventDefault();
-            const selectedOutlet = document.getElementById('login-outlet-select')?.value;
-            const username = (document.getElementById('login-emp-username')?.value || '').trim().toLowerCase();
-            const password = (document.getElementById('login-emp-password')?.value || '').trim();
-
-            const list = getEmployeesList();
-            const matchedUser = list.find(u => u.username.toLowerCase() === username && u.password === password);
-
-            if (!matchedUser) {
-                showToast('Username atau Password karyawan tidak valid!', 'error');
-                return;
-            }
-            if (matchedUser.outletId !== selectedOutlet) {
-                const assignedName = getOutletObj(matchedUser.outletId).name;
-                showToast(`Akun "${matchedUser.name}" terdaftar di ${assignedName}. Silakan pilih outlet yang sesuai!`, 'warning');
-                return;
-            }
-
-            saveSession({ role: 'employee', employeeId: matchedUser.id, outletId: matchedUser.outletId });
-            renderAll();
-            showToast(`Selamat bertugas, ${matchedUser.name} (${getOutletObj(matchedUser.outletId).name})!`);
-        }
-
-        function quickDemoOwnerLogin() {
-            document.getElementById('login-owner-username').value = db.settings.ownerUsername || 'owner';
-            document.getElementById('login-owner-password').value = db.settings.ownerPassword || '1234';
-            saveSession({ role: 'owner' });
-            renderAll();
-            showToast('Berhasil masuk ke Dashboard Owner Pusat!');
-        }
-
-        function handleOwnerLogin(e) {
-            e.preventDefault();
-            const uname = (document.getElementById('login-owner-username')?.value || '').trim().toLowerCase();
-            const pwd = (document.getElementById('login-owner-password')?.value || '').trim();
-
-            const validUser = (db.settings.ownerUsername || 'owner').toLowerCase();
-            const validPwd = db.settings.ownerPassword || '1234';
-
-            if (uname === validUser && pwd === validPwd) {
-                saveSession({ role: 'owner' });
-                renderAll();
-                showToast('Selamat datang di Dashboard Owner Pusat!');
-            } else {
-                showToast('Username atau PIN Owner salah! (Default: owner / 1234)', 'error');
-            }
-        }
-
-        function confirmLogout() {
-            openConfirmModal({
-                title: 'Keluar dari Sesi Login?',
-                message: 'Seluruh data yang Anda isi sudah tersimpan & tersinkronisasi otomatis. Kembali ke halaman login?',
-                confirmText: 'Ya, Keluar',
-                onConfirm: () => {
-                    saveSession(null);
-                    renderAll();
-                    showToast('Anda telah keluar dari sesi.');
-                }
-            });
-        }
-
-        function changeActiveDate(delta) {
-            activeDateKey = addDaysToDateKey(activeDateKey, delta);
+        function requestOwnerMode() {
+            switchAuthLoginTab('owner');
+            saveSession(null);
             renderAll();
         }
 
@@ -2378,16 +2656,37 @@
             const record = getUserRecord(activeDateKey, emp.id);
             if (record.clockIn) return;
 
+            // Wajib foto selfie dengan kamera depan otomatis
+            if (!record.pendingClockInPhoto) {
+                openMandatorySelfieCamera('clockIn', true);
+                return;
+            }
+
+            finalizeClockInWithPhoto(record.pendingClockInPhoto);
+        }
+
+        function finalizeClockInWithPhoto(photoDataUrl) {
+            if (!currentSession || currentSession.role !== 'employee') return;
+            const emp = getEmployeeUser(currentSession.employeeId);
+            const record = getUserRecord(activeDateKey, emp.id);
+            if (record.clockIn) return;
+
+            if (!photoDataUrl) {
+                showToast('Foto selfie wajib diambil sebelum Absen Masuk!', 'error');
+                return;
+            }
+
             const now = getWitaDateObj();
             const timeStr = formatShortTime(now);
             const deadline = emp.shift === 'sore' ? (db.settings.shiftSoreDeadline || '14:00') : (db.settings.shiftPagiDeadline || '08:00');
             const status = timeStr <= deadline ? 'Tepat Waktu' : 'Terlambat';
             const note = (document.getElementById('attendance-note')?.value || '').trim();
 
-            record.clockIn = { time: timeStr, status, note, photo: record.pendingClockInPhoto || null };
+            record.clockIn = { time: timeStr, status, note, photo: photoDataUrl };
+            record.pendingClockInPhoto = null;
             saveDatabase();
             renderAll();
-            showToast(`Absen Masuk tercatat pukul ${timeStr} WITA (${status})`);
+            showToast(`Absen Masuk + Selfie tercatat pukul ${timeStr} WITA (${status})`);
         }
 
         function handleClockOut() {
@@ -2396,24 +2695,239 @@
             const record = getUserRecord(activeDateKey, emp.id);
             if (!record.clockIn || record.clockOut) return;
 
+            // Wajib foto selfie pulang dengan kamera depan otomatis
+            if (!record.pendingClockOutPhoto) {
+                openMandatorySelfieCamera('clockOut', true);
+                return;
+            }
+
+            finalizeClockOutWithPhoto(record.pendingClockOutPhoto);
+        }
+
+        function finalizeClockOutWithPhoto(photoDataUrl) {
+            if (!currentSession || currentSession.role !== 'employee') return;
+            const emp = getEmployeeUser(currentSession.employeeId);
+            const record = getUserRecord(activeDateKey, emp.id);
+            if (!record.clockIn || record.clockOut) return;
+
+            if (!photoDataUrl) {
+                showToast('Foto selfie wajib diambil sebelum Absen Pulang!', 'error');
+                return;
+            }
+
             const timeStr = formatShortTime(getWitaDateObj());
             const note = (document.getElementById('attendance-note')?.value || '').trim();
-            record.clockOut = { time: timeStr, note, photo: record.pendingClockOutPhoto || null };
+            record.clockOut = { time: timeStr, note, photo: photoDataUrl };
+            record.pendingClockOutPhoto = null;
             saveDatabase();
             renderAll();
-            showToast(`Absen Pulang tercatat pukul ${timeStr} WITA. Terima kasih!`);
+            showToast(`Absen Pulang + Selfie tercatat pukul ${timeStr} WITA. Terima kasih!`);
         }
 
         // ==========================================
-        // KOMPRESI & UPLOAD FOTO SELFIE / TUTUP OUTLET
+        // KAMERA DEPAN OTOMATIS WAJIB SELFIE ABSENSI
+        // ==========================================
+        let activeSelfieStream = null;
+        let activeSelfieTarget = 'clockIn'; // 'clockIn' | 'clockOut'
+        let autoSubmitAfterSelfie = true;
+        let capturedSelfieDataUrl = null;
+
+        function stopSelfieStream() {
+            if (activeSelfieStream) {
+                activeSelfieStream.getTracks().forEach(track => track.stop());
+                activeSelfieStream = null;
+            }
+            const videoEl = document.getElementById('selfie-video-stream');
+            if (videoEl) videoEl.srcObject = null;
+        }
+
+        async function startFrontCameraStream() {
+            const videoEl = document.getElementById('selfie-video-stream');
+            const loadingEl = document.getElementById('selfie-camera-loading');
+            const fallbackWrap = document.getElementById('selfie-fallback-wrap');
+            const previewImg = document.getElementById('selfie-captured-preview');
+            const liveControls = document.getElementById('selfie-controls-live');
+            const confirmControls = document.getElementById('selfie-controls-confirm');
+
+            stopSelfieStream();
+            capturedSelfieDataUrl = null;
+            if (previewImg) previewImg.classList.add('hidden');
+            if (videoEl) videoEl.classList.remove('hidden');
+            if (loadingEl) loadingEl.classList.remove('hidden');
+            if (fallbackWrap) fallbackWrap.classList.add('hidden');
+            if (liveControls) {
+                liveControls.classList.remove('hidden');
+                liveControls.classList.add('grid');
+            }
+            if (confirmControls) {
+                confirmControls.classList.add('hidden');
+                confirmControls.classList.remove('grid');
+            }
+
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                if (loadingEl) loadingEl.classList.add('hidden');
+                if (fallbackWrap) fallbackWrap.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'user' }, width: { ideal: 640 }, height: { ideal: 480 } },
+                    audio: false
+                });
+                activeSelfieStream = stream;
+                if (videoEl) {
+                    videoEl.srcObject = stream;
+                    await videoEl.play();
+                }
+                if (loadingEl) loadingEl.classList.add('hidden');
+            } catch (err) {
+                console.warn('Kamera depan live tidak dapat diakses otomatis:', err);
+                if (loadingEl) loadingEl.classList.add('hidden');
+                if (fallbackWrap) fallbackWrap.classList.remove('hidden');
+            }
+        }
+
+        function openMandatorySelfieCamera(targetType, autoSubmit = true) {
+            if (!currentSession || currentSession.role !== 'employee') return;
+            const emp = getEmployeeUser(currentSession.employeeId);
+            const record = getUserRecord(activeDateKey, emp.id);
+
+            if (targetType === 'clockIn' && record.clockIn) {
+                showToast('Absen Masuk hari ini sudah tercatat.', 'warning');
+                return;
+            }
+            if (targetType === 'clockOut' && (!record.clockIn || record.clockOut)) {
+                showToast(!record.clockIn ? 'Silakan Absen Masuk terlebih dahulu.' : 'Absen Pulang hari ini sudah tercatat.', 'warning');
+                return;
+            }
+
+            activeSelfieTarget = targetType;
+            autoSubmitAfterSelfie = autoSubmit;
+
+            const modal = document.getElementById('selfie-camera-modal');
+            const titleEl = document.getElementById('selfie-modal-title');
+            const submitTxt = document.getElementById('btn-submit-selfie-text');
+            if (titleEl) {
+                titleEl.textContent = targetType === 'clockIn'
+                    ? 'Selfie Wajib Absen Masuk'
+                    : 'Selfie Wajib Absen Pulang';
+            }
+            if (submitTxt) {
+                submitTxt.textContent = targetType === 'clockIn'
+                    ? 'Simpan & Absen Masuk'
+                    : 'Simpan & Absen Pulang';
+            }
+
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            if (window.lucide) lucide.createIcons();
+            startFrontCameraStream();
+        }
+
+        function closeMandatorySelfieCamera() {
+            stopSelfieStream();
+            const modal = document.getElementById('selfie-camera-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function showCapturedSelfiePreview(dataUrl) {
+            capturedSelfieDataUrl = dataUrl;
+            stopSelfieStream();
+
+            const videoEl = document.getElementById('selfie-video-stream');
+            const previewImg = document.getElementById('selfie-captured-preview');
+            const liveControls = document.getElementById('selfie-controls-live');
+            const confirmControls = document.getElementById('selfie-controls-confirm');
+
+            if (videoEl) videoEl.classList.add('hidden');
+            if (previewImg) {
+                previewImg.src = dataUrl;
+                previewImg.classList.remove('hidden');
+            }
+            if (liveControls) {
+                liveControls.classList.add('hidden');
+                liveControls.classList.remove('grid');
+            }
+            if (confirmControls) {
+                confirmControls.classList.remove('hidden');
+                confirmControls.classList.add('grid');
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function captureSelfieSnapshot() {
+            const videoEl = document.getElementById('selfie-video-stream');
+            if (!videoEl || !videoEl.videoWidth || !videoEl.videoHeight) {
+                showToast('Kamera belum siap, tunggu sebentar atau gunakan kamera perangkat.', 'warning');
+                return;
+            }
+
+            const canvas = document.createElement('canvas');
+            const maxDim = 480;
+            let w = videoEl.videoWidth;
+            let h = videoEl.videoHeight;
+            if (w > h && w > maxDim) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+            } else if (h > maxDim) {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+            }
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            // Mirror horizontal agar hasil selfie natural seperti cermin kamera depan
+            ctx.translate(w, 0);
+            ctx.scale(-1, 1);
+            ctx.drawImage(videoEl, 0, 0, w, h);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+            showCapturedSelfiePreview(dataUrl);
+        }
+
+        function handleFallbackSelfieFile(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            compressImageToDataUrl(file, (dataUrl) => {
+                showCapturedSelfiePreview(dataUrl);
+            });
+        }
+
+        function retakeMandatorySelfie() {
+            startFrontCameraStream();
+        }
+
+        function confirmAndSubmitSelfieAttendance() {
+            if (!capturedSelfieDataUrl) {
+                showToast('Silakan ambil foto selfie terlebih dahulu!', 'error');
+                return;
+            }
+            const photoToSave = capturedSelfieDataUrl;
+            const target = activeSelfieTarget;
+            closeMandatorySelfieCamera();
+
+            if (target === 'clockIn') {
+                finalizeClockInWithPhoto(photoToSave);
+            } else {
+                finalizeClockOutWithPhoto(photoToSave);
+            }
+        }
+
+        // ==========================================
+        // BUKTI FOTO TUTUP OUTLET, KAS KECIL & OMSET
         // ==========================================
         function compressImageToDataUrl(file, callback) {
             const reader = new FileReader();
             reader.onload = function (ev) {
                 const img = new Image();
                 img.onload = function () {
-                    const canvas = document.createElement('canvas');
-                    const maxDim = 480;
+                    const maxDim = 640;
                     let w = img.width;
                     let h = img.height;
                     if (w > h && w > maxDim) {
@@ -2423,11 +2937,12 @@
                         w = Math.round((w * maxDim) / h);
                         h = maxDim;
                     }
+                    const canvas = document.createElement('canvas');
                     canvas.width = w;
                     canvas.height = h;
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, w, h);
-                    callback(canvas.toDataURL('image/jpeg', 0.65));
+                    callback(canvas.toDataURL('image/jpeg', 0.72));
                 };
                 img.src = ev.target.result;
             };
@@ -2443,47 +2958,81 @@
             const record = getUserRecord(activeDateKey, emp.id);
 
             compressImageToDataUrl(file, (dataUrl) => {
-                if (targetType === 'clockIn') {
-                    if (record.clockIn) record.clockIn.photo = dataUrl;
-                    else record.pendingClockInPhoto = dataUrl;
-                    showToast('Foto selfie Absen Masuk siap/tersimpan!');
-                } else if (targetType === 'clockOut') {
-                    if (record.clockOut) record.clockOut.photo = dataUrl;
-                    else record.pendingClockOutPhoto = dataUrl;
-                    showToast('Foto selfie Absen Pulang siap/tersimpan!');
-                } else if (targetType === 'closing') {
+                if (targetType === 'closing') {
                     record.closingPhoto = {
                         dataUrl,
                         time: `${formatShortTime(getWitaDateObj())} WITA`,
                         by: emp.name
                     };
-                    showToast('Foto dokumentasi tutup outlet berhasil disimpan!');
+                    saveDatabase();
+                    renderAll();
+                    showToast('Foto bukti tutup outlet berhasil disimpan!');
                 }
-                saveDatabase();
-                renderAll();
             });
+            event.target.value = '';
         }
 
-        function openPhotoPreviewModal(src, title = 'Bukti Foto') {
+        function openPhotoPreviewModal(src, titleText = 'Bukti Dokumentasi') {
             if (!src) return;
             const modal = document.getElementById('photo-preview-modal');
-            document.getElementById('photo-preview-img').src = src;
-            document.getElementById('photo-preview-title').textContent = title;
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            const img = document.getElementById('photo-preview-img');
+            const title = document.getElementById('photo-preview-title');
+            if (img) img.src = src;
+            if (title) title.textContent = titleText;
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            if (window.lucide) lucide.createIcons();
         }
 
         function closePhotoPreviewModal() {
             const modal = document.getElementById('photo-preview-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
         }
 
-        // ==========================================
-        // PENGELUARAN / KAS KECIL OUTLET (KARYAWAN)
-        // ==========================================
-        function handleAddOutletExpense(e) {
-            e.preventDefault();
+        function toggleRevenueAutoSync() {
+            if (!currentSession || currentSession.role !== 'employee') return;
+            const emp = getEmployeeUser(currentSession.employeeId);
+            const record = getUserRecord(activeDateKey, emp.id);
+            record.autoSyncSales = !record.autoSyncSales;
+            if (record.autoSyncSales) {
+                record.revenueAchieved = computeOutletSalesTotals(activeDateKey, emp.outletId).totalRevenue;
+            }
+            saveDatabase();
+            renderAll();
+            showToast(record.autoSyncSales ? 'Sinkronisasi omset otomatis diaktifkan.' : 'Mode input omset manual diaktifkan.');
+        }
+
+        function updateDailyRevenue() {
+            if (!currentSession || currentSession.role !== 'employee') return;
+            const emp = getEmployeeUser(currentSession.employeeId);
+            const record = getUserRecord(activeDateKey, emp.id);
+            const inp = document.getElementById('input-revenue');
+            record.revenueAchieved = Math.max(0, Number(inp?.value) || 0);
+            saveDatabase();
+            renderAll();
+            showToast(`Realisasi omset manual disimpan (${formatRupiah(record.revenueAchieved)})!`);
+        }
+
+        function syncSalesToRevenueNow(showNotif = false) {
+            if (!currentSession || currentSession.role !== 'employee') return;
+            const emp = getEmployeeUser(currentSession.employeeId);
+            const record = getUserRecord(activeDateKey, emp.id);
+            record.autoSyncSales = true;
+            record.revenueAchieved = computeOutletSalesTotals(activeDateKey, emp.outletId).totalRevenue;
+            saveDatabase();
+            renderAll();
+            if (showNotif) {
+                showToast(`Omset disinkronkan dari penjualan menu (${formatRupiah(record.revenueAchieved)})!`);
+            }
+        }
+
+        function handleAddOutletExpense(event) {
+            event.preventDefault();
             if (!currentSession || currentSession.role !== 'employee') return;
             const emp = getEmployeeUser(currentSession.employeeId);
             const category = document.getElementById('exp-category')?.value || 'Operasional Lainnya';
@@ -2502,9 +3051,9 @@
             });
 
             saveDatabase();
-            e.target.reset();
+            event.target.reset();
             renderAll();
-            showToast(`Pengeluaran ${formatRupiah(amount)} tercatat!`);
+            showToast(`Pengeluaran ${formatRupiah(amount)} berhasil dicatat!`);
         }
 
         function deleteOutletExpense(expId) {
@@ -2514,7 +3063,7 @@
             db.outletExpenses[activeDateKey][emp.outletId] = list.filter(item => item.id !== expId);
             saveDatabase();
             renderAll();
-            showToast('Catatan pengeluaran dihapus.');
+            showToast('Catatan pengeluaran dihapus.', 'warning');
         }
 
         function renderEmployeePettyCash() {
@@ -2522,90 +3071,46 @@
             const emp = getEmployeeUser(currentSession.employeeId);
             const outlet = getOutletObj(emp.outletId);
             const metrics = calculateEmployeeKpi(activeDateKey, emp.id);
-            const expenses = getOrInitOutletExpenses(activeDateKey, emp.outletId);
+            const expList = getOrInitOutletExpenses(activeDateKey, emp.outletId);
             const totalExp = computeOutletExpenseTotal(activeDateKey, emp.outletId);
             const netCash = metrics.currentRev - totalExp;
 
-            const badge = document.getElementById('petty-cash-outlet-badge');
-            if (badge) badge.textContent = outlet.name;
+            const badgeEl = document.getElementById('petty-cash-outlet-badge');
+            if (badgeEl) badgeEl.textContent = outlet.name;
 
             const grossEl = document.getElementById('emp-cash-gross');
             const expEl = document.getElementById('emp-cash-expense');
             const netEl = document.getElementById('emp-cash-net');
             if (grossEl) grossEl.textContent = formatRupiah(metrics.currentRev);
             if (expEl) expEl.textContent = formatRupiah(totalExp);
-            if (netEl) {
-                netEl.textContent = formatRupiah(netCash);
-                netEl.className = netCash < 0
-                    ? 'text-xs sm:text-base font-black text-red-700 mt-0.5 truncate'
-                    : 'text-xs sm:text-base font-black text-emerald-800 mt-0.5 truncate';
-            }
+            if (netEl) netEl.textContent = formatRupiah(netCash);
 
-            const listEl = document.getElementById('emp-expense-list');
-            if (!listEl) return;
+            const listWrap = document.getElementById('emp-expense-list');
+            if (!listWrap) return;
 
-            if (expenses.length === 0) {
-                listEl.innerHTML = `<div class="p-4 text-center text-xs font-bold text-gray-500 bg-brand-sageBg/40 rounded-2xl">Belum ada pengeluaran kas kecil outlet hari ini.</div>`;
+            if (expList.length === 0) {
+                listWrap.innerHTML = `<div class="p-4 text-center text-xs font-bold text-gray-500 bg-brand-sageBg/40 rounded-2xl">Belum ada pengeluaran kas kecil hari ini.</div>`;
                 return;
             }
 
-            listEl.innerHTML = expenses.map(item => `
-                <div class="p-3 rounded-2xl border border-brand-sageBorder bg-white flex items-center justify-between gap-2">
-                    <div class="min-w-0">
+            listWrap.innerHTML = expList.map(item => `
+                <div class="p-3 rounded-2xl border border-brand-sageBorder bg-white flex items-center justify-between gap-2.5">
+                    <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-1.5">
-                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded bg-brand-sageLight text-brand-teal">${item.category}</span>
-                            <span class="text-[10px] text-gray-400 font-bold">${item.time}</span>
+                            <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-brand-sageBg text-brand-teal">${item.category}</span>
+                            <span class="text-[10px] font-bold text-gray-400">${item.time || ''} • ${item.by || emp.name}</span>
                         </div>
-                        <div class="text-xs sm:text-sm font-bold text-brand-ink mt-0.5 truncate">${item.desc}</div>
+                        <div class="text-xs sm:text-sm font-bold text-brand-ink truncate mt-1">${item.desc}</div>
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
-                        <span class="text-xs sm:text-sm font-black text-red-600 tabular-nums">-${formatRupiah(item.amount)}</span>
-                        <button type="button" onclick="deleteOutletExpense('${item.id}')" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center hover:bg-red-100">
+                        <span class="text-xs sm:text-sm font-black text-red-700 tabular-nums">-${formatRupiah(item.amount)}</span>
+                        <button type="button" onclick="deleteOutletExpense('${item.id}')"
+                            class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center hover:bg-red-100" title="Hapus">
                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
                 </div>
             `).join('');
-        }
-
-        function toggleRevenueAutoSync() {
-            if (!currentSession || currentSession.role !== 'employee') return;
-            const emp = getEmployeeUser(currentSession.employeeId);
-            const record = getUserRecord(activeDateKey, emp.id);
-            record.autoSyncSales = !record.autoSyncSales;
-            if (record.autoSyncSales) {
-                record.revenueAchieved = computeOutletSalesTotals(activeDateKey, emp.outletId).totalRevenue;
-                showToast('Sinkronisasi otomatis dari Data Penjualan Outlet diaktifkan.');
-            } else {
-                showToast('Mode input omset manual diaktifkan.', 'warning');
-            }
-            saveDatabase();
-            renderAll();
-        }
-
-        function updateDailyRevenue() {
-            if (!currentSession || currentSession.role !== 'employee') return;
-            const emp = getEmployeeUser(currentSession.employeeId);
-            const record = getUserRecord(activeDateKey, emp.id);
-            const val = Math.max(0, Number(document.getElementById('input-revenue')?.value) || 0);
-            record.revenueAchieved = val;
-            saveDatabase();
-            renderAll();
-            showToast(`Realisasi omset manual disimpan: ${formatRupiah(val)}`);
-        }
-
-        function syncSalesToRevenueNow(notify = false) {
-            if (!currentSession || currentSession.role !== 'employee') return;
-            const emp = getEmployeeUser(currentSession.employeeId);
-            const record = getUserRecord(activeDateKey, emp.id);
-            record.autoSyncSales = true;
-            const totals = computeOutletSalesTotals(activeDateKey, emp.outletId);
-            record.revenueAchieved = totals.totalRevenue;
-            saveDatabase();
-            renderAll();
-            if (notify) {
-                showToast(`Total penjualan ${formatRupiah(totals.totalRevenue)} (${totals.totalCups} item) berhasil disinkronkan ke Omset Harian!`);
-            }
         }
 
         function setSopCategoryFilter(cat) {
@@ -2796,23 +3301,29 @@
             // Pratinjau Foto Selfie Masuk, Pulang & Tutup Outlet
             const inPhotoImg = document.getElementById('clock-in-photo-preview');
             const inPhotoUrl = record.clockIn?.photo || record.pendingClockInPhoto;
+            const inPhotoLabel = document.getElementById('clock-in-photo-label-text');
             if (inPhotoImg) {
                 if (inPhotoUrl) {
                     inPhotoImg.src = inPhotoUrl;
                     inPhotoImg.classList.remove('hidden');
+                    if (inPhotoLabel) inPhotoLabel.textContent = record.clockIn ? 'Foto Selfie Masuk Tersimpan' : 'Foto Selfie Siap (Klik Absen)';
                 } else {
                     inPhotoImg.classList.add('hidden');
+                    if (inPhotoLabel) inPhotoLabel.textContent = 'Ambil Selfie Kamera Depan (Wajib)';
                 }
             }
 
             const outPhotoImg = document.getElementById('clock-out-photo-preview');
             const outPhotoUrl = record.clockOut?.photo || record.pendingClockOutPhoto;
+            const outPhotoLabel = document.getElementById('clock-out-photo-label-text');
             if (outPhotoImg) {
                 if (outPhotoUrl) {
                     outPhotoImg.src = outPhotoUrl;
                     outPhotoImg.classList.remove('hidden');
+                    if (outPhotoLabel) outPhotoLabel.textContent = record.clockOut ? 'Foto Selfie Pulang Tersimpan' : 'Foto Selfie Siap (Klik Pulang)';
                 } else {
                     outPhotoImg.classList.add('hidden');
+                    if (outPhotoLabel) outPhotoLabel.textContent = 'Ambil Selfie Kamera Depan (Wajib)';
                 }
             }
 
@@ -3297,7 +3808,7 @@
                 });
 
             const reportText = [
-                `*LAPORAN HARIAN UGIEE! SIGNATURE*`,
+                `*LAPORAN HARIAN UGIEE! SuperTim*`,
                 `Tanggal: ${formatDateKeyIndo(activeDateKey)}`,
                 `Outlet: ${outlet.name}`,
                 `Petugas: ${emp.name} (${emp.position})`,
@@ -3326,7 +3837,7 @@
 
         function openOwnerCombinedWaModal() {
             const lines = [
-                `*REKAP GABUNGAN ${OUTLETS.length} OUTLET — UGIEE! SIGNATURE*`,
+                `*REKAP GABUNGAN ${OUTLETS.length} OUTLET — UGIEE! SuperTim*`,
                 `Tanggal: ${formatDateKeyIndo(activeDateKey)}`,
                 `==================================`
             ];
@@ -4587,6 +5098,7 @@
 
         window.onload = function () {
             renderAll();
+            initFirebaseRealtime();
             setInterval(updateLiveClockHeader, 15000);
             // Deteksi otomatis posisi scroll HP untuk menyorot tombol navigasi bawah yang aktif
             const navSections = ['sec-absen-omset', 'sec-kpi-sop', 'sec-stock-opname', 'sec-outlet-sales', 'sec-petty-cash'];
@@ -4610,6 +5122,84 @@
                 }
             });
         };
+
+        // Ekspos seluruh fungsi handler ke window agar atribut onclick/onchange HTML tetap berjalan di script type="module"
+        Object.assign(window, {
+            switchAuthLoginTab,
+            quickDemoEmployeeLogin,
+            handleEmployeeLogin,
+            quickDemoOwnerLogin,
+            handleOwnerLogin,
+            confirmLogout,
+            changeActiveDate,
+            onDatePickerChange,
+            simulateNextDayCarryover,
+            mobileNavJump,
+            mobileNavReportOrOwner,
+            handleClockIn,
+            handleClockOut,
+            openMandatorySelfieCamera,
+            closeMandatorySelfieCamera,
+            captureSelfieSnapshot,
+            handleFallbackSelfieFile,
+            retakeMandatorySelfie,
+            confirmAndSubmitSelfieAttendance,
+            handleEvidencePhotoUpload,
+            openPhotoPreviewModal,
+            closePhotoPreviewModal,
+            handleAddOutletExpense,
+            deleteOutletExpense,
+            toggleRevenueAutoSync,
+            updateDailyRevenue,
+            syncSalesToRevenueNow,
+            setSopCategoryFilter,
+            toggleSopTask,
+            setEmpQuickFilter,
+            clearEmpSearch,
+            adjustOpnameStepper,
+            handleOpnameDirectInput,
+            saveAndLockStockOpname,
+            unlockStockOpname,
+            setSalesCategoryFilter,
+            clearSalesSearch,
+            adjustMenuSalesStepper,
+            handleMenuSalesDirectInput,
+            openEmployeeWaReportModal,
+            openOwnerCombinedWaModal,
+            closeWaReportModal,
+            copyWaReport,
+            switchOwnerTab,
+            renderOwnerOpnameRecap,
+            renderOwnerMasterMaterials,
+            handleOwnerAddMaterial,
+            updateOwnerMaterialOutletConfig,
+            deleteOwnerMaterial,
+            applyCurrentOutletStockModalToAll,
+            renderOwnerSalesRecap,
+            handleOwnerAddMenuItem,
+            updateOwnerMenuOutletConfig,
+            deleteOwnerMenuItem,
+            applyCurrentOutletMenuToAll,
+            setOwnerSopCategoryFilter,
+            setOwnerSopMonitorStatus,
+            onOwnerMonitorOutletChange,
+            renderOwnerKpiSettings,
+            saveOwnerKpiSettings,
+            handleAddSopItem,
+            updateOwnerSopWeight,
+            deleteOwnerSopItem,
+            copyCurrentOutletSopToAll,
+            confirmResetDemoData,
+            handleOwnerAddEmployee,
+            updateOwnerEmployeeOutlet,
+            deleteOwnerEmployee,
+            renderOwnerPayrollAndCash,
+            updateMaxBonusSetting,
+            updateEmployeeBaseSalary,
+            exportMonthlyPayrollCsv,
+            exportDailyFinanceCsv,
+            exportStockOpnameCsv
+        });
     </script>
 </body>
 </html>
