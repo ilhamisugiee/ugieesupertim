@@ -385,7 +385,7 @@
                                 <i data-lucide="clock" class="w-5 h-5 text-brand-teal"></i>
                                 <span>Absensi Masuk & Pulang</span>
                             </h3>
-                            <p id="shift-deadline-info" class="text-[11px] sm:text-xs text-gray-500 mt-0.5">Shift Pagi • Batas Tepat Waktu 08:30 WITA</p>
+                            <p id="shift-deadline-info" class="text-[11px] sm:text-xs text-gray-500 mt-0.5">Shift Pagi • Batas Tepat Waktu 10:00 WITA</p>
                         </div>
                         <span id="att-weight-pill" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-brand-sageLight text-brand-teal shrink-0">Bobot 15%</span>
                     </div>
@@ -1932,7 +1932,7 @@
                     revenueWeight: 25,
                     opnameWeight: 10,
                     maxMonthlyBonus: 500000,
-                    shiftPagiDeadline: '08:30',
+                    shiftPagiDeadline: '10:00',
                     shiftSoreDeadline: '15:30',
                     outletTargets
                 },
@@ -2679,7 +2679,7 @@
 
             const now = getWitaDateObj();
             const timeStr = formatShortTime(now);
-            const deadline = emp.shift === 'sore' ? (db.settings.shiftSoreDeadline || '15:30') : (db.settings.shiftPagiDeadline || '08:30');
+            const deadline = emp.shift === 'sore' ? (db.settings.shiftSoreDeadline || '15:30') : (db.settings.shiftPagiDeadline || '10:00');
             const status = timeStr <= deadline ? 'Tepat Waktu' : 'Terlambat';
             const note = (document.getElementById('attendance-note')?.value || '').trim();
 
@@ -3256,7 +3256,7 @@
             // Absensi
             const shiftInfo = document.getElementById('shift-deadline-info');
             if (shiftInfo) {
-                const dl = emp.shift === 'sore' ? (db.settings.shiftSoreDeadline || '15:30') : (db.settings.shiftPagiDeadline || '08:30');
+                const dl = emp.shift === 'sore' ? (db.settings.shiftSoreDeadline || '15:30') : (db.settings.shiftPagiDeadline || '10:00');
                 shiftInfo.textContent = `Shift ${emp.shift === 'sore' ? 'Sore' : 'Pagi'} • Batas Tepat Waktu ${dl} WITA`;
             }
             const attWeightPill = document.getElementById('att-weight-pill');
