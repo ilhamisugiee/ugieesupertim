@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UGIEE! SuperTim — Sat-Set Layanannya, Pas Takarannya, Juara Rasanya!</title>
+    <title>UGIEE! SuperTim — SOP KPI, Absensi, Stock Opname & Penjualan</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
@@ -1104,6 +1104,59 @@
                     <div id="owner-master-materials-list" class="space-y-2 max-h-[480px] overflow-y-auto pr-1">
                         <!-- Rendered via JS -->
                     </div>
+                </div>
+            </div>
+
+            <!-- Modal Edit Master Bahan Baku (Owner) -->
+            <div id="owner-edit-material-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+                <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-brand-sageBorder space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-brand-sageBorder">
+                        <h3 class="text-base sm:text-lg font-extrabold text-brand-ink flex items-center gap-2">
+                            <i data-lucide="edit-3" class="w-5 h-5 text-brand-teal"></i>
+                            <span>Edit Master Bahan Baku</span>
+                        </h3>
+                        <button type="button" onclick="closeOwnerEditMaterialModal()" class="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <form onsubmit="handleOwnerSaveEditedMaterial(event)" class="space-y-3">
+                        <input type="hidden" id="edit-mat-id">
+                        <input type="hidden" id="edit-mat-outlet-id">
+                        <div>
+                            <label class="block text-xs font-extrabold text-brand-ink mb-1">Nama Bahan Baku</label>
+                            <input type="text" id="edit-mat-name" required
+                                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-brand-sageBorder bg-brand-sageBg/40 focus:bg-white focus:border-brand-teal text-sm font-bold text-brand-ink focus:outline-none">
+                        </div>
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-xs font-extrabold text-brand-ink mb-1">Satuan</label>
+                                <select id="edit-mat-unit"
+                                    class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-brand-sageBorder bg-white text-xs font-extrabold text-brand-ink focus:outline-none">
+                                    <option value="pcs">pcs</option>
+                                    <option value="g">g</option>
+                                    <option value="ml">ml</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-brand-ink mb-1">Stok Modal</label>
+                                <input type="number" inputmode="numeric" id="edit-mat-modal" min="0" required
+                                    class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-brand-sageBorder bg-white text-sm font-extrabold text-center text-brand-ink focus:outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-extrabold text-brand-ink mb-1">Min. Stok</label>
+                                <input type="number" inputmode="numeric" id="edit-mat-min" min="0" required
+                                    class="w-full min-h-[44px] px-3 py-2 rounded-xl border border-brand-sageBorder bg-white text-sm font-extrabold text-center text-amber-800 focus:outline-none">
+                            </div>
+                        </div>
+                        <label class="flex items-center gap-2 text-xs font-bold text-gray-600 pt-1 cursor-pointer">
+                            <input type="checkbox" id="edit-mat-sync-today-opname" checked class="rounded text-brand-teal">
+                            <span>Sesuaikan juga Stok Awal hari ini jika belum ada transaksi masuk/keluar</span>
+                        </label>
+                        <div class="pt-3 border-t border-brand-sageBorder grid grid-cols-2 gap-2.5">
+                            <button type="button" onclick="closeOwnerEditMaterialModal()" class="min-h-[46px] px-4 py-2.5 rounded-2xl bg-gray-100 text-gray-700 font-bold text-xs sm:text-sm">Batal</button>
+                            <button type="submit" class="min-h-[46px] px-4 py-2.5 rounded-2xl bg-brand-teal active:bg-brand-tealDark text-white font-extrabold text-xs sm:text-sm shadow-sm">Simpan Perubahan</button>
+                        </div>
+                    </form>
                 </div>
             </div>
 
@@ -4447,7 +4500,7 @@
                     const finalVal = Math.round((initVal + inVal - outVal) * 100) / 100;
                     const isLow = finalVal <= (Number(mat.minStock) || 0);
                     if (onlyLow && !isLow) return;
-                    rows.push({ outletName: o.name, mat, initVal, inVal, outVal, finalVal, isLow });
+                    rows.push({ outletId: o.id, outletName: o.name, mat, initVal, inVal, outVal, finalVal, isLow });
                 });
             });
 
@@ -4463,10 +4516,15 @@
                             </div>
                             <div class="text-sm font-extrabold text-brand-ink">${r.mat.name}</div>
                             <div class="grid grid-cols-4 gap-1 text-center text-[11px] pt-1">
-                                <div class="bg-gray-50 rounded-lg p-1"><span class="block text-gray-400">Awal</span><strong>${r.initVal}</strong></div>
-                                <div class="bg-emerald-50 rounded-lg p-1 text-emerald-800"><span class="block text-emerald-600">+Masuk</span><strong>${r.inVal}</strong></div>
-                                <div class="bg-amber-50 rounded-lg p-1 text-amber-900"><span class="block text-amber-600">-Keluar</span><strong>${r.outVal}</strong></div>
-                                <div class="bg-brand-sageLight rounded-lg p-1 text-brand-ink"><span class="block text-brand-teal">Akhir</span><strong>${r.finalVal} ${r.mat.unit}</strong></div>
+                                <div class="bg-sky-50 border border-sky-200 rounded-lg p-1">
+                                    <span class="block text-sky-700 font-bold">Awal (Edit)</span>
+                                    <input type="number" inputmode="numeric" min="0" step="any" value="${r.initVal}"
+                                        onchange="updateOwnerOpnameInitialStock('${r.outletId}', '${r.mat.id}', this.value)"
+                                        class="w-full text-center mt-0.5 py-0.5 rounded bg-white border border-sky-300 font-black text-brand-ink text-xs focus:outline-none">
+                                </div>
+                                <div class="bg-emerald-50 rounded-lg p-1 text-emerald-800 flex flex-col justify-center"><span class="block text-emerald-600">+Masuk</span><strong>${r.inVal}</strong></div>
+                                <div class="bg-amber-50 rounded-lg p-1 text-amber-900 flex flex-col justify-center"><span class="block text-amber-600">-Keluar</span><strong>${r.outVal}</strong></div>
+                                <div class="bg-brand-sageLight rounded-lg p-1 text-brand-ink flex flex-col justify-center"><span class="block text-brand-teal">Akhir</span><strong>${r.finalVal} ${r.mat.unit}</strong></div>
                             </div>
                         </div>
                     `).join('');
@@ -4481,7 +4539,12 @@
                             <td class="py-2.5 px-3 font-extrabold text-brand-teal whitespace-nowrap">${r.outletName}</td>
                             <td class="py-2.5 px-3 font-bold text-brand-ink">${r.mat.name}</td>
                             <td class="py-2.5 px-2 text-center text-xs font-bold text-gray-500">${r.mat.unit}</td>
-                            <td class="py-2.5 px-2 text-right font-bold text-gray-700 tabular-nums">${r.initVal}</td>
+                            <td class="py-2.5 px-2 text-right">
+                                <input type="number" inputmode="numeric" min="0" step="any" value="${r.initVal}"
+                                    onchange="updateOwnerOpnameInitialStock('${r.outletId}', '${r.mat.id}', this.value)"
+                                    title="Edit penyesuaian Stok Awal outlet ini"
+                                    class="w-20 text-right px-2 py-1 rounded-lg border border-sky-300 bg-sky-50/60 focus:bg-white focus:border-brand-teal font-black text-brand-ink tabular-nums focus:outline-none">
+                            </td>
                             <td class="py-2.5 px-2 text-right font-bold text-emerald-700 tabular-nums">+${r.inVal}</td>
                             <td class="py-2.5 px-2 text-right font-bold text-amber-700 tabular-nums">-${r.outVal}</td>
                             <td class="py-2.5 px-3 text-right font-black text-brand-ink tabular-nums">${r.finalVal}</td>
@@ -4493,6 +4556,110 @@
                         </tr>
                     `).join('');
             }
+        }
+
+        function updateOwnerOpnameInitialStock(outletId, matId, rawVal) {
+            const emp = getPrimaryEmployeeForOutlet(outletId);
+            const opn = getOrInitOutletOpname(activeDateKey, outletId, emp.name);
+            if (!opn.entries) opn.entries = {};
+            if (!opn.entries[matId]) opn.entries[matId] = { initial: 0, in: 0, out: 0 };
+
+            const nextInitial = Math.max(0, Number(rawVal) || 0);
+            opn.entries[matId].initial = nextInitial;
+            opn.adjustedByOwner = true;
+            opn.adjustedAt = `${formatShortTime(getWitaDateObj())} WITA`;
+
+            // Jika hari berikutnya sudah memiliki draft opname, perbarui juga Stok Awal hari besok secara berantai agar semua data stok saling terhubung
+            let cursorDateKey = activeDateKey;
+            for (let step = 0; step < 7; step++) {
+                const nextDateKey = addDaysToDateKey(cursorDateKey, 1);
+                const nextOpn = db.outletOpnames?.[nextDateKey]?.[outletId];
+                if (!nextOpn || !nextOpn.entries || !nextOpn.entries[matId]) break;
+
+                const curEntry = db.outletOpnames[cursorDateKey][outletId].entries[matId];
+                const curFinal = Math.max(0, Math.round(((Number(curEntry.initial) || 0) + (Number(curEntry.in) || 0) - (Number(curEntry.out) || 0)) * 100) / 100);
+                nextOpn.entries[matId].initial = curFinal;
+                cursorDateKey = nextDateKey;
+            }
+
+            saveDatabase();
+            renderAll();
+            showToast(`Stok Awal di ${getOutletObj(outletId).name} disesuaikan menjadi ${nextInitial}!`);
+        }
+
+        function openOwnerEditMaterialModal(matId) {
+            const selectedOutlet = document.getElementById('owner-master-mat-outlet')?.value || OUTLETS[0].id;
+            const mat = db.masterMaterials.find(m => m.id === matId);
+            if (!mat) return;
+            const cfg = getMaterialConfigForOutlet(mat, selectedOutlet);
+
+            document.getElementById('edit-mat-id').value = mat.id;
+            document.getElementById('edit-mat-outlet-id').value = selectedOutlet;
+            document.getElementById('edit-mat-name').value = mat.name;
+            document.getElementById('edit-mat-unit').value = mat.unit || 'pcs';
+            document.getElementById('edit-mat-modal').value = cfg.initialStock;
+            document.getElementById('edit-mat-min').value = cfg.minStock;
+            const syncChk = document.getElementById('edit-mat-sync-today-opname');
+            if (syncChk) syncChk.checked = true;
+
+            const modal = document.getElementById('owner-edit-material-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeOwnerEditMaterialModal() {
+            const modal = document.getElementById('owner-edit-material-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function handleOwnerSaveEditedMaterial(event) {
+            event.preventDefault();
+            const matId = document.getElementById('edit-mat-id')?.value;
+            const outletId = document.getElementById('edit-mat-outlet-id')?.value || OUTLETS[0].id;
+            const newName = (document.getElementById('edit-mat-name')?.value || '').trim();
+            const newUnit = document.getElementById('edit-mat-unit')?.value || 'pcs';
+            const newModal = Math.max(0, Number(document.getElementById('edit-mat-modal')?.value) || 0);
+            const newMin = Math.max(0, Number(document.getElementById('edit-mat-min')?.value) || 0);
+            const syncToday = !!document.getElementById('edit-mat-sync-today-opname')?.checked;
+
+            const mat = db.masterMaterials.find(m => m.id === matId);
+            if (!mat || !newName) return;
+
+            mat.name = newName;
+            mat.unit = newUnit;
+            if (!mat.outletConfigs) mat.outletConfigs = {};
+            const curCfg = getMaterialConfigForOutlet(mat, outletId);
+            mat.outletConfigs[outletId] = {
+                ...curCfg,
+                initialStock: newModal,
+                minStock: newMin
+            };
+            if (outletId === OUTLETS[0].id) {
+                mat.initialStock = newModal;
+                mat.minStock = newMin;
+            }
+
+            // Hubungkan langsung ke data Stock Opname hari ini jika belum ada transaksi masuk/keluar
+            if (syncToday) {
+                const opn = db.outletOpnames?.[activeDateKey]?.[outletId];
+                if (opn && opn.entries && opn.entries[matId]) {
+                    const entry = opn.entries[matId];
+                    if ((Number(entry.in) || 0) === 0 && (Number(entry.out) || 0) === 0) {
+                        entry.initial = newModal;
+                    }
+                }
+            }
+
+            saveDatabase();
+            closeOwnerEditMaterialModal();
+            renderAll();
+            showToast(`Bahan baku "${newName}" berhasil diperbarui!`);
         }
 
         function handleOwnerAddMaterial(event) {
@@ -4623,6 +4790,10 @@
                                     onchange="updateOutletMaterialStock('${mat.id}', '${selectedOutlet}', 'minStock', this.value)"
                                     class="w-14 text-center py-1 rounded-lg border border-brand-sageBorder font-extrabold text-amber-800 bg-amber-50/50">
                             </label>
+                            <button type="button" onclick="openOwnerEditMaterialModal('${mat.id}')"
+                                class="w-8 h-8 rounded-lg bg-brand-sageLight text-brand-teal flex items-center justify-center hover:bg-brand-teal hover:text-white transition" title="Edit Bahan Baku">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                            </button>
                             <button type="button" onclick="deleteOwnerMaterial('${mat.id}')"
                                 class="w-8 h-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center hover:bg-red-100" title="Hapus Permanen">
                                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -5935,7 +6106,11 @@
             copyWaReport,
             switchOwnerTab,
             renderOwnerOpnameRecap,
+            updateOwnerOpnameInitialStock,
             renderOwnerMasterMaterials,
+            openOwnerEditMaterialModal,
+            closeOwnerEditMaterialModal,
+            handleOwnerSaveEditedMaterial,
             handleOwnerAddMaterial,
             toggleOutletMaterialEnabled,
             updateOutletMaterialStock,
