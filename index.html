@@ -6285,6 +6285,11 @@ function renderOwnerEmployeeAccounts() {
 
             const lateDetails = [];
             const dailyRows = [];
+const workDays = Math.max(1, Number(db.settings?.workDaysPerMonth) || 30);
+const dailyWage = Math.round(base / workDays);
+const dailyBaseTotal = totalHadir * dailyWage;
+const bonus = Math.round((avgKpi / 100) * maxBonus);
+const slipTotal = dailyBaseTotal + bonus;
 
             allRangeDates.forEach(dk => {
                 const rec = db.userRecords?.[dk]?.[emp.id] || {};
@@ -6531,9 +6536,10 @@ function renderOwnerEmployeeAccounts() {
                 <div class="sec-title">Rincian Pendapatan &amp; Upah</div>
                 <div class="earn-body">
                     <div class="earn-row">
-                        <span>Gaji Pokok Bulanan</span>
-                        <strong>${formatRupiah(base)}</strong>
-                    </div>
+<div style="display:flex;justify-content:space-between;gap:12px;">
+    <span>Gaji Pokok Harian (${totalHadir} hari × ${formatRupiah(dailyWage)})</span>
+    <strong>${formatRupiah(dailyBaseTotal)}</strong>
+</div>
                     <div class="earn-row">
                         <span>Bonus Kinerja KPI (${avgKpi}% × Max ${formatRupiah(maxBonus)})</span>
                         <strong style="color:#0F7A65;">+ ${formatRupiah(bonus)}</strong>
@@ -6541,9 +6547,9 @@ function renderOwnerEmployeeAccounts() {
                     <div class="earn-total">
                         <div class="lbl">
                             <strong>TOTAL UPAH DITERIMA</strong>
-                            <small>Gaji Pokok + Bonus Skor KPI</small>
+                            <small>Gaji Pokok Harian + Bonus Skor KPI</small>
                         </div>
-                        <div class="val">${formatRupiah(total)}</div>
+                        <div class="val">${formatRupiah(slipTotal)}</div>
                     </div>
                 </div>
             </div>
