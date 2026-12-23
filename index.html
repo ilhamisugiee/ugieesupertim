@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UGIEE! SuperTim — SOP KPI, Absensi, Stock Opname & Penjualan</title>
+    <title>UGIEE! SuperTim</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
@@ -588,6 +588,9 @@
                     </span>
                 </div>
 
+                <!-- Banner Kunci Shift (Checklist SOP) -->
+                <div id="shift-lock-banner-sop" class="hidden p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"></div>
+
                 <!-- Filter Kategori 7 Bagian SOP (Horizontal Scrollable Mobile Chips) -->
                 <div id="sop-category-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
                     <!-- Rendered via JS -->
@@ -625,6 +628,9 @@
                         </button>
                     </div>
                 </div>
+
+                <!-- Banner Kunci Shift (Stock Opname) -->
+                <div id="shift-lock-banner-opname" class="hidden p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"></div>
 
                 <!-- Banner Info Auto-Carryover -->
                 <div class="p-3 rounded-2xl bg-brand-sageBg border border-brand-sageBorder flex items-start gap-2.5 text-xs">
@@ -734,6 +740,9 @@
                     </div>
                 </div>
 
+                <!-- Banner Kunci Shift (Data Penjualan) -->
+                <div id="shift-lock-banner-sales" class="hidden p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"></div>
+
                 <!-- Search & Category Chips (Sesuai Kategori Daftar Menu Outlet) -->
                 <div class="space-y-2.5">
                     <div class="relative">
@@ -814,6 +823,9 @@
                         Outlet Aktif
                     </span>
                 </div>
+
+                <!-- Banner Kunci Shift (Pengeluaran Kas Kecil) -->
+                <div id="shift-lock-banner-cash" class="hidden p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"></div>
 
                 <!-- 3 Kartu Ringkasan Kas Harian Outlet -->
                 <div class="grid grid-cols-3 gap-2 sm:gap-3">
@@ -3490,6 +3502,70 @@
             return db.userRecords[dateKey][empId];
         }
 
+        function getEmployeeShiftLockState(dateKey, empId) {
+            const record = getUserRecord(dateKey, empId);
+            const hasClockIn = !!record.clockIn;
+            const hasClockOut = !!record.clockOut;
+
+            if (!hasClockIn) {
+                return {
+                    locked: true,
+                    reason: 'before_clock_in',
+                    badgeText: 'Terkunci • Absen Masuk Dulu',
+                    message: 'Fitur ini terkunci saat pertama login. Silakan lakukan <strong>Absen Masuk + Selfie</strong> di bagian atas untuk membuka akses pengisian.'
+                };
+            }
+
+            if (hasClockOut) {
+                return {
+                    locked: true,
+                    reason: 'after_clock_out',
+                    badgeText: 'Terkunci • Shift Selesai',
+                    message: `Shift sudah berakhir (Absen Pulang ${escapeHtml(record.clockOut.time || '')} WITA). Data dikunci kembali dan tidak dapat diubah.`
+                };
+            }
+
+            return {
+                locked: false,
+                reason: 'active_shift',
+                badgeText: 'Terbuka • Shift Aktif',
+                message: ''
+            };
+        }
+
+        function renderShiftLockBanner(bannerId, lockState) {
+            const el = document.getElementById(bannerId);
+            if (!el) return;
+
+            if (!lockState.locked) {
+                el.classList.add('hidden');
+                el.innerHTML = '';
+                return;
+            }
+
+            const isAfterOut = lockState.reason === 'after_clock_out';
+            el.className = isAfterOut
+                ? 'p-3.5 rounded-2xl border border-gray-300 bg-gray-100/90 text-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs'
+                : 'p-3.5 rounded-2xl border border-amber-300 bg-brand-beeLight/80 text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs';
+
+            el.innerHTML = `
+                <div class="flex items-start sm:items-center gap-2.5">
+                    <span class="w-8 h-8 rounded-xl ${isAfterOut ? 'bg-gray-700 text-white' : 'bg-brand-bee text-brand-ink'} flex items-center justify-center shrink-0">
+                        <i data-lucide="lock" class="w-4 h-4"></i>
+                    </span>
+                    <div class="leading-relaxed">${lockState.message}</div>
+                </div>
+                ${!isAfterOut ? `
+                    <button type="button" onclick="mobileNavJump('sec-absen-omset')"
+                        class="shrink-0 min-h-[36px] px-3.5 py-1.5 rounded-xl bg-brand-teal active:bg-brand-tealDark text-white font-extrabold text-[11px] flex items-center justify-center gap-1.5 shadow-xs">
+                        <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                        <span>Ke Absen Masuk</span>
+                    </button>
+                ` : ''}
+            `;
+            el.classList.remove('hidden');
+        }
+
         function getPreviousDayFinalStockMap(dateKey, outletId) {
             const prevDateKey = addDaysToDateKey(dateKey, -1);
             const prevOpname = db.outletOpnames?.[prevDateKey]?.[outletId];
@@ -4026,6 +4102,16 @@
         function toggleSopTask(taskId) {
             if (!currentSession || currentSession.role !== 'employee') return;
             const emp = getEmployeeUser(currentSession.employeeId);
+            const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
+            if (lockState.locked) {
+                showToast(
+                    lockState.reason === 'after_clock_out'
+                        ? 'Shift sudah selesai! Checklist SOP terkunci setelah absen pulang.'
+                        : 'Silakan Absen Masuk terlebih dahulu untuk membuka Checklist SOP!',
+                    'warning'
+                );
+                return;
+            }
             const record = getUserRecord(activeDateKey, emp.id);
             if (!record.completedTasks) record.completedTasks = {};
 
@@ -4056,6 +4142,16 @@
         function adjustStockOpname(matId, field, delta) {
             if (!currentSession || currentSession.role !== 'employee') return;
             const emp = getEmployeeUser(currentSession.employeeId);
+            const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
+            if (lockState.locked) {
+                showToast(
+                    lockState.reason === 'after_clock_out'
+                        ? 'Stock Opname terkunci setelah absen pulang!'
+                        : 'Silakan Absen Masuk terlebih dahulu untuk mengisi Stock Opname!',
+                    'warning'
+                );
+                return;
+            }
             const opname = getOrInitOutletOpname(activeDateKey, emp.outletId, emp.name);
             if (opname.locked) {
                 showToast('Stock Opname sudah dikunci! Buka kunci terlebih dahulu untuk revisi.', 'warning');
@@ -4072,6 +4168,8 @@
         function setStockOpnameValue(matId, field, rawVal) {
             if (!currentSession || currentSession.role !== 'employee') return;
             const emp = getEmployeeUser(currentSession.employeeId);
+            const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
+            if (lockState.locked) return;
             const opname = getOrInitOutletOpname(activeDateKey, emp.outletId, emp.name);
             if (opname.locked) return;
             if (!opname.entries[matId]) opname.entries[matId] = { initial: 0, in: 0, out: 0 };
@@ -4084,6 +4182,16 @@
         function saveAndLockStockOpname() {
             if (!currentSession || currentSession.role !== 'employee') return;
             const emp = getEmployeeUser(currentSession.employeeId);
+            const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
+            if (lockState.locked) {
+                showToast(
+                    lockState.reason === 'after_clock_out'
+                        ? 'Shift sudah selesai! Stock Opname sudah terkunci.'
+                        : 'Silakan Absen Masuk terlebih dahulu sebelum menyimpan Stock Opname!',
+                    'warning'
+                );
+                return;
+            }
             const opname = getOrInitOutletOpname(activeDateKey, emp.outletId, emp.name);
             opname.locked = true;
             opname.lockedAt = `${formatShortTime(getWitaDateObj())} WITA`;
@@ -4096,6 +4204,16 @@
         function unlockStockOpname() {
             if (!currentSession || currentSession.role !== 'employee') return;
             const emp = getEmployeeUser(currentSession.employeeId);
+            const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
+            if (lockState.locked) {
+                showToast(
+                    lockState.reason === 'after_clock_out'
+                        ? 'Stock Opname tidak dapat dibuka kembali setelah absen pulang!'
+                        : 'Silakan Absen Masuk terlebih dahulu!',
+                    'warning'
+                );
+                return;
+            }
             const opname = getOrInitOutletOpname(activeDateKey, emp.outletId, emp.name);
             openConfirmModal({
                 title: 'Buka Kunci Stock Opname?',
@@ -4131,6 +4249,16 @@
         function adjustMenuQty(menuId, delta) {
             if (!currentSession || currentSession.role !== 'employee') return;
             const emp = getEmployeeUser(currentSession.employeeId);
+            const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
+            if (lockState.locked) {
+                showToast(
+                    lockState.reason === 'after_clock_out'
+                        ? 'Data penjualan terkunci setelah absen pulang!'
+                        : 'Silakan Absen Masuk terlebih dahulu untuk mengisi Data Penjualan!',
+                    'warning'
+                );
+                return;
+            }
             const sales = getOrInitOutletSales(activeDateKey, emp.outletId, emp.name);
             if (!sales.quantities) sales.quantities = {};
             const curr = Number(sales.quantities[menuId]) || 0;
@@ -4148,6 +4276,8 @@
         function setMenuQty(menuId, rawVal) {
             if (!currentSession || currentSession.role !== 'employee') return;
             const emp = getEmployeeUser(currentSession.employeeId);
+            const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
+            if (lockState.locked) return;
             const sales = getOrInitOutletSales(activeDateKey, emp.outletId, emp.name);
             if (!sales.quantities) sales.quantities = {};
             sales.quantities[menuId] = Math.max(0, Math.round(Number(rawVal) || 0));
@@ -4165,6 +4295,16 @@
             event.preventDefault();
             if (!currentSession || currentSession.role !== 'employee') return;
             const emp = getEmployeeUser(currentSession.employeeId);
+            const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
+            if (lockState.locked) {
+                showToast(
+                    lockState.reason === 'after_clock_out'
+                        ? 'Pengeluaran kas kecil terkunci setelah absen pulang!'
+                        : 'Silakan Absen Masuk terlebih dahulu untuk mencatat Pengeluaran Kas Kecil!',
+                    'warning'
+                );
+                return;
+            }
             const category = document.getElementById('exp-category')?.value || 'Operasional Lainnya';
             const desc = (document.getElementById('exp-desc')?.value || '').trim();
             const amount = Math.max(0, Number(document.getElementById('exp-amount')?.value) || 0);
@@ -4188,6 +4328,16 @@
         function deleteOutletExpense(expId) {
             if (!currentSession || currentSession.role !== 'employee') return;
             const emp = getEmployeeUser(currentSession.employeeId);
+            const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
+            if (lockState.locked) {
+                showToast(
+                    lockState.reason === 'after_clock_out'
+                        ? 'Pengeluaran kas kecil terkunci setelah absen pulang!'
+                        : 'Silakan Absen Masuk terlebih dahulu!',
+                    'warning'
+                );
+                return;
+            }
             const list = getOrInitOutletExpenses(activeDateKey, emp.outletId);
             db.outletExpenses[activeDateKey][emp.outletId] = list.filter(x => x.id !== expId);
             saveDatabase();
@@ -4719,6 +4869,9 @@
             const emp = getEmployeeUser(currentSession.employeeId);
             const record = getUserRecord(activeDateKey, emp.id);
             const empSops = getSopTemplatesForEmployee(emp.id);
+            const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
+
+            renderShiftLockBanner('shift-lock-banner-sop', lockState);
 
             const filterWrap = document.getElementById('sop-category-filters');
             const listWrap = document.getElementById('kpi-checklist-container');
@@ -4743,7 +4896,7 @@
                 if (items.length === 0) return '';
                 const doneInCat = items.filter(t => record.completedTasks?.[t.id]?.done).length;
                 return `
-                    <div class="space-y-2">
+                    <div class="space-y-2 ${lockState.locked ? 'opacity-65' : ''}">
                         <div class="flex items-center justify-between text-xs font-extrabold text-brand-ink bg-brand-sageBg px-3 py-1.5 rounded-xl border border-brand-sageBorder/70">
                             <span>${escapeHtml(cat)}</span>
                             <span class="text-brand-teal">${doneInCat}/${items.length}</span>
@@ -4753,8 +4906,8 @@
                                 const state = record.completedTasks?.[task.id];
                                 const isDone = !!state?.done;
                                 return `
-                                    <button type="button" onclick="toggleSopTask('${task.id}')"
-                                        class="w-full text-left p-3 rounded-2xl border transition flex items-start gap-3 ${isDone ? 'bg-emerald-50/70 border-emerald-300' : 'bg-white border-brand-sageBorder hover:border-brand-teal'}">
+                                    <button type="button" onclick="toggleSopTask('${task.id}')" ${lockState.locked ? 'disabled' : ''}
+                                        class="w-full text-left p-3 rounded-2xl border transition flex items-start gap-3 ${lockState.locked ? 'cursor-not-allowed bg-gray-50/80 border-gray-200' : (isDone ? 'bg-emerald-50/70 border-emerald-300' : 'bg-white border-brand-sageBorder hover:border-brand-teal')}">
                                         <span class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${isDone ? 'bg-brand-teal text-white' : 'bg-brand-sageBg border border-brand-sageBorder text-transparent'}">
                                             <i data-lucide="check" class="w-4 h-4"></i>
                                         </span>
@@ -4762,7 +4915,7 @@
                                             <span class="block text-xs sm:text-sm font-bold ${isDone ? 'text-emerald-900 line-through decoration-emerald-500/60' : 'text-brand-ink'}">${escapeHtml(task.title)}</span>
                                             <span class="flex items-center gap-2 mt-1 text-[10px] font-bold">
                                                 <span class="px-2 py-0.5 rounded-full ${isDone ? 'bg-emerald-100 text-emerald-800' : 'bg-brand-beeLight text-amber-900'}">Bobot ${task.weight}%</span>
-                                                ${isDone ? `<span class="text-emerald-700">Selesai ${escapeHtml(state.time || '')}</span>` : `<span class="text-gray-400">Ketuk untuk centang</span>`}
+                                                ${isDone ? `<span class="text-emerald-700">Selesai ${escapeHtml(state.time || '')}</span>` : `<span class="text-gray-400">${lockState.locked ? lockState.badgeText : 'Ketuk untuk centang'}</span>`}
                                             </span>
                                         </span>
                                     </button>
@@ -4780,6 +4933,10 @@
             const opname = getOrInitOutletOpname(activeDateKey, emp.outletId, emp.name);
             const outletMats = getMaterialsForOutlet(emp.outletId);
             const { hasPrevDay, prevDateKey } = getPreviousDayFinalStockMap(activeDateKey, emp.outletId);
+            const shiftLock = getEmployeeShiftLockState(activeDateKey, emp.id);
+            const isEffectivelyLocked = opname.locked || shiftLock.locked;
+
+            renderShiftLockBanner('shift-lock-banner-opname', shiftLock);
 
             const bannerEl = document.getElementById('carryover-banner-text');
             if (bannerEl) {
@@ -4792,13 +4949,28 @@
             const btnLock = document.getElementById('btn-save-lock-opname');
             const btnUnlock = document.getElementById('btn-unlock-opname');
             if (lockBadge) {
-                lockBadge.textContent = opname.locked ? `Terkunci (${opname.lockedAt || ''})` : 'Draft Aktif';
-                lockBadge.className = opname.locked
-                    ? 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
-                    : 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+                if (shiftLock.locked) {
+                    lockBadge.textContent = shiftLock.badgeText;
+                    lockBadge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-gray-200 text-gray-800';
+                } else {
+                    lockBadge.textContent = opname.locked ? `Terkunci (${opname.lockedAt || ''})` : 'Draft Aktif';
+                    lockBadge.className = opname.locked
+                        ? 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800'
+                        : 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+                }
             }
-            if (btnLock) btnLock.classList.toggle('hidden', opname.locked);
-            if (btnUnlock) btnUnlock.classList.toggle('hidden', !opname.locked);
+            if (btnLock) {
+                btnLock.classList.toggle('hidden', opname.locked);
+                btnLock.disabled = shiftLock.locked;
+                btnLock.classList.toggle('opacity-50', shiftLock.locked);
+                btnLock.classList.toggle('cursor-not-allowed', shiftLock.locked);
+            }
+            if (btnUnlock) {
+                btnUnlock.classList.toggle('hidden', !opname.locked);
+                btnUnlock.disabled = shiftLock.locked;
+                btnUnlock.classList.toggle('opacity-50', shiftLock.locked);
+                btnUnlock.classList.toggle('cursor-not-allowed', shiftLock.locked);
+            }
 
             const searchInp = document.getElementById('emp-opname-search');
             const clearBtn = document.getElementById('btn-clear-search');
@@ -4850,7 +5022,7 @@
                     const fin = Math.round(((Number(e.initial) || 0) + (Number(e.in) || 0) - (Number(e.out) || 0)) * 100) / 100;
                     const isLow = fin <= (Number(mat.minStock) || 0);
                     return `
-                        <div class="p-3.5 rounded-2xl border ${isLow ? 'border-red-300 bg-red-50/40' : 'border-brand-sageBorder bg-white'} space-y-2.5">
+                        <div class="p-3.5 rounded-2xl border ${isLow ? 'border-red-300 bg-red-50/40' : 'border-brand-sageBorder bg-white'} ${shiftLock.locked ? 'opacity-70' : ''} space-y-2.5">
                             <div class="flex items-center justify-between gap-2">
                                 <div class="min-w-0">
                                     <div class="text-sm font-extrabold text-brand-ink truncate">${escapeHtml(mat.name)}</div>
@@ -4865,17 +5037,17 @@
                                 <div class="p-2 rounded-xl bg-emerald-50/70 border border-emerald-200">
                                     <div class="text-[10px] font-extrabold text-emerald-700 mb-1">Masuk (+)</div>
                                     <div class="flex items-center gap-1">
-                                        <button type="button" onclick="adjustStockOpname('${mat.id}','in',-1)" ${opname.locked ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-white border border-emerald-300 font-black text-emerald-800">-</button>
-                                        <input type="number" inputmode="decimal" value="${e.in}" ${opname.locked ? 'disabled' : ''} onchange="setStockOpnameValue('${mat.id}','in',this.value)" class="w-full text-center bg-white rounded-lg py-1 text-xs font-black border border-emerald-200">
-                                        <button type="button" onclick="adjustStockOpname('${mat.id}','in',1)" ${opname.locked ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-emerald-600 text-white font-black">+</button>
+                                        <button type="button" onclick="adjustStockOpname('${mat.id}','in',-1)" ${isEffectivelyLocked ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-white border border-emerald-300 font-black text-emerald-800 disabled:opacity-50">-</button>
+                                        <input type="number" inputmode="decimal" value="${e.in}" ${isEffectivelyLocked ? 'disabled' : ''} onchange="setStockOpnameValue('${mat.id}','in',this.value)" class="w-full text-center bg-white rounded-lg py-1 text-xs font-black border border-emerald-200 disabled:bg-gray-100">
+                                        <button type="button" onclick="adjustStockOpname('${mat.id}','in',1)" ${isEffectivelyLocked ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-emerald-600 text-white font-black disabled:opacity-50">+</button>
                                     </div>
                                 </div>
                                 <div class="p-2 rounded-xl bg-amber-50/70 border border-amber-200">
                                     <div class="text-[10px] font-extrabold text-amber-800 mb-1">Keluar (-)</div>
                                     <div class="flex items-center gap-1">
-                                        <button type="button" onclick="adjustStockOpname('${mat.id}','out',-1)" ${opname.locked ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-white border border-amber-300 font-black text-amber-900">-</button>
-                                        <input type="number" inputmode="decimal" value="${e.out}" ${opname.locked ? 'disabled' : ''} onchange="setStockOpnameValue('${mat.id}','out',this.value)" class="w-full text-center bg-white rounded-lg py-1 text-xs font-black border border-amber-200">
-                                        <button type="button" onclick="adjustStockOpname('${mat.id}','out',1)" ${opname.locked ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-amber-500 text-brand-ink font-black">+</button>
+                                        <button type="button" onclick="adjustStockOpname('${mat.id}','out',-1)" ${isEffectivelyLocked ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-white border border-amber-300 font-black text-amber-900 disabled:opacity-50">-</button>
+                                        <input type="number" inputmode="decimal" value="${e.out}" ${isEffectivelyLocked ? 'disabled' : ''} onchange="setStockOpnameValue('${mat.id}','out',this.value)" class="w-full text-center bg-white rounded-lg py-1 text-xs font-black border border-amber-200 disabled:bg-gray-100">
+                                        <button type="button" onclick="adjustStockOpname('${mat.id}','out',1)" ${isEffectivelyLocked ? 'disabled' : ''} class="w-8 h-8 rounded-lg bg-amber-500 text-brand-ink font-black disabled:opacity-50">+</button>
                                     </div>
                                 </div>
                             </div>
@@ -4890,23 +5062,23 @@
                     const fin = Math.round(((Number(e.initial) || 0) + (Number(e.in) || 0) - (Number(e.out) || 0)) * 100) / 100;
                     const isLow = fin <= (Number(mat.minStock) || 0);
                     return `
-                        <tr class="${isLow ? 'bg-red-50/40' : 'hover:bg-brand-sageBg/30'}">
+                        <tr class="${isLow ? 'bg-red-50/40' : 'hover:bg-brand-sageBg/30'} ${shiftLock.locked ? 'opacity-70' : ''}">
                             <td class="py-2.5 px-3 text-center text-xs font-bold text-gray-400">${idx + 1}</td>
                             <td class="py-2.5 px-3 font-bold text-brand-ink">${escapeHtml(mat.name)}</td>
                             <td class="py-2.5 px-2 text-center text-xs font-bold text-gray-500">${escapeHtml(mat.unit)}</td>
                             <td class="py-2.5 px-2 text-center font-extrabold text-brand-ink">${e.initial}</td>
                             <td class="py-2.5 px-2 bg-emerald-50/40">
                                 <div class="flex items-center justify-center gap-1">
-                                    <button type="button" onclick="adjustStockOpname('${mat.id}','in',-1)" ${opname.locked ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-white border border-emerald-300 font-black text-emerald-700">-</button>
-                                    <input type="number" inputmode="decimal" value="${e.in}" ${opname.locked ? 'disabled' : ''} onchange="setStockOpnameValue('${mat.id}','in',this.value)" class="w-16 text-center bg-white rounded-lg py-1 text-xs font-black border border-emerald-200">
-                                    <button type="button" onclick="adjustStockOpname('${mat.id}','in',1)" ${opname.locked ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-black">+</button>
+                                    <button type="button" onclick="adjustStockOpname('${mat.id}','in',-1)" ${isEffectivelyLocked ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-white border border-emerald-300 font-black text-emerald-700 disabled:opacity-50">-</button>
+                                    <input type="number" inputmode="decimal" value="${e.in}" ${isEffectivelyLocked ? 'disabled' : ''} onchange="setStockOpnameValue('${mat.id}','in',this.value)" class="w-16 text-center bg-white rounded-lg py-1 text-xs font-black border border-emerald-200 disabled:bg-gray-100">
+                                    <button type="button" onclick="adjustStockOpname('${mat.id}','in',1)" ${isEffectivelyLocked ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-black disabled:opacity-50">+</button>
                                 </div>
                             </td>
                             <td class="py-2.5 px-2 bg-amber-50/40">
                                 <div class="flex items-center justify-center gap-1">
-                                    <button type="button" onclick="adjustStockOpname('${mat.id}','out',-1)" ${opname.locked ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-white border border-amber-300 font-black text-amber-800">-</button>
-                                    <input type="number" inputmode="decimal" value="${e.out}" ${opname.locked ? 'disabled' : ''} onchange="setStockOpnameValue('${mat.id}','out',this.value)" class="w-16 text-center bg-white rounded-lg py-1 text-xs font-black border border-amber-200">
-                                    <button type="button" onclick="adjustStockOpname('${mat.id}','out',1)" ${opname.locked ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-amber-500 text-brand-ink font-black">+</button>
+                                    <button type="button" onclick="adjustStockOpname('${mat.id}','out',-1)" ${isEffectivelyLocked ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-white border border-amber-300 font-black text-amber-800 disabled:opacity-50">-</button>
+                                    <input type="number" inputmode="decimal" value="${e.out}" ${isEffectivelyLocked ? 'disabled' : ''} onchange="setStockOpnameValue('${mat.id}','out',this.value)" class="w-16 text-center bg-white rounded-lg py-1 text-xs font-black border border-amber-200 disabled:bg-gray-100">
+                                    <button type="button" onclick="adjustStockOpname('${mat.id}','out',1)" ${isEffectivelyLocked ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-amber-500 text-brand-ink font-black disabled:opacity-50">+</button>
                                 </div>
                             </td>
                             <td class="py-2.5 px-3 text-right font-black ${isLow ? 'text-red-600' : 'text-brand-teal'}">${fin} ${escapeHtml(mat.unit)}</td>
@@ -4923,6 +5095,9 @@
             const sales = getOrInitOutletSales(activeDateKey, emp.outletId, emp.name);
             const menus = getMenuItemsForOutlet(emp.outletId);
             const totals = computeOutletSalesTotals(activeDateKey, emp.outletId);
+            const shiftLock = getEmployeeShiftLockState(activeDateKey, emp.id);
+
+            renderShiftLockBanner('shift-lock-banner-sales', shiftLock);
 
             const pill = document.getElementById('sales-outlet-pill');
             const hc = document.getElementById('sales-header-cups');
@@ -4956,16 +5131,16 @@
                 const qty = Number(sales.quantities?.[m.id]) || 0;
                 const subtotal = qty * (Number(m.price) || 0);
                 return `
-                    <div class="p-3 rounded-2xl border ${qty > 0 ? 'border-brand-bee bg-brand-beeLight/35' : 'border-brand-sageBorder bg-white'} flex items-center justify-between gap-2">
+                    <div class="p-3 rounded-2xl border ${qty > 0 ? 'border-brand-bee bg-brand-beeLight/35' : 'border-brand-sageBorder bg-white'} ${shiftLock.locked ? 'opacity-70' : ''} flex items-center justify-between gap-2">
                         <div class="min-w-0 flex-1">
                             <span class="text-[10px] font-bold text-gray-500 block truncate">${escapeHtml(m.category)}</span>
                             <div class="text-xs sm:text-sm font-extrabold text-brand-ink truncate">${escapeHtml(m.name)}</div>
                             <div class="text-[11px] font-black text-brand-teal">${formatRupiah(m.price)} ${qty > 0 ? `<span class="text-amber-800">• Sub: ${formatRupiah(subtotal)}</span>` : ''}</div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
-                            <button type="button" onclick="adjustMenuQty('${m.id}', -1)" class="w-8 h-8 rounded-xl bg-brand-sageBg border border-brand-sageBorder font-black text-brand-ink">-</button>
-                            <input type="number" inputmode="numeric" value="${qty}" onchange="setMenuQty('${m.id}', this.value)" class="w-12 text-center py-1 rounded-xl border border-brand-sageBorder bg-white text-xs font-black">
-                            <button type="button" onclick="adjustMenuQty('${m.id}', 1)" class="w-8 h-8 rounded-xl bg-brand-teal text-white font-black">+</button>
+                            <button type="button" onclick="adjustMenuQty('${m.id}', -1)" ${shiftLock.locked ? 'disabled' : ''} class="w-8 h-8 rounded-xl bg-brand-sageBg border border-brand-sageBorder font-black text-brand-ink disabled:opacity-50">-</button>
+                            <input type="number" inputmode="numeric" value="${qty}" ${shiftLock.locked ? 'disabled' : ''} onchange="setMenuQty('${m.id}', this.value)" class="w-12 text-center py-1 rounded-xl border border-brand-sageBorder bg-white text-xs font-black disabled:bg-gray-100">
+                            <button type="button" onclick="adjustMenuQty('${m.id}', 1)" ${shiftLock.locked ? 'disabled' : ''} class="w-8 h-8 rounded-xl bg-brand-teal text-white font-black disabled:opacity-50">+</button>
                         </div>
                     </div>
                 `;
@@ -4980,6 +5155,9 @@
             const list = getOrInitOutletExpenses(activeDateKey, emp.outletId);
             const expTotal = computeOutletExpenseTotal(activeDateKey, emp.outletId);
             const netCash = Math.max(0, kpi.currentRev - expTotal);
+            const shiftLock = getEmployeeShiftLockState(activeDateKey, emp.id);
+
+            renderShiftLockBanner('shift-lock-banner-cash', shiftLock);
 
             const badge = document.getElementById('petty-cash-outlet-badge');
             const grossEl = document.getElementById('emp-cash-gross');
@@ -4990,6 +5168,14 @@
             if (expEl) expEl.textContent = formatRupiah(expTotal);
             if (netEl) netEl.textContent = formatRupiah(netCash);
 
+            const expForm = document.querySelector('#sec-petty-cash form');
+            if (expForm) {
+                expForm.classList.toggle('opacity-60', shiftLock.locked);
+                expForm.querySelectorAll('input, select, button').forEach(el => {
+                    el.disabled = shiftLock.locked;
+                });
+            }
+
             const listEl = document.getElementById('emp-expense-list');
             if (!listEl) return;
             if (list.length === 0) {
@@ -4997,7 +5183,7 @@
                 return;
             }
             listEl.innerHTML = list.map(item => `
-                <div class="p-3 rounded-2xl border border-brand-sageBorder bg-brand-sageBg/30 flex items-center justify-between gap-2">
+                <div class="p-3 rounded-2xl border border-brand-sageBorder bg-brand-sageBg/30 flex items-center justify-between gap-2 ${shiftLock.locked ? 'opacity-70' : ''}">
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
                             <span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-extrabold">${escapeHtml(item.category)}</span>
@@ -5007,7 +5193,7 @@
                     </div>
                     <div class="flex items-center gap-2 shrink-0">
                         <span class="text-xs sm:text-sm font-black text-red-700">${formatRupiah(item.amount)}</span>
-                        <button type="button" onclick="deleteOutletExpense('${item.id}')" class="p-1.5 rounded-lg bg-white border border-red-200 text-red-600">
+                        <button type="button" onclick="deleteOutletExpense('${item.id}')" ${shiftLock.locked ? 'disabled' : ''} class="p-1.5 rounded-lg bg-white border border-red-200 text-red-600 disabled:opacity-50">
                             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                         </button>
                     </div>
