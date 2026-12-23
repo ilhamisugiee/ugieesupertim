@@ -2197,6 +2197,58 @@
     <!-- ========================================== -->
     <!-- LOGIKA JAVASCRIPT LENGKAP                  -->
     <!-- ========================================== -->
+    <script>
+        // Definisikan segera agar tombol tab login langsung responsif sebelum modul Firebase selesai dimuat
+        window.switchAuthLoginTab = function (tab) {
+            const empTab = document.getElementById('auth-tab-employee');
+            const ownerTab = document.getElementById('auth-tab-owner');
+            const empForm = document.getElementById('employee-login-form');
+            const ownerForm = document.getElementById('owner-login-form');
+
+            if (tab === 'owner') {
+                if (ownerTab) ownerTab.className = 'min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-brand-bee text-brand-ink transition';
+                if (empTab) empTab.className = 'min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 text-gray-600 transition';
+                if (empForm) empForm.classList.add('hidden');
+                if (ownerForm) ownerForm.classList.remove('hidden');
+            } else {
+                if (empTab) empTab.className = 'min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 bg-brand-teal text-white transition';
+                if (ownerTab) ownerTab.className = 'min-h-[44px] py-2.5 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 text-gray-600 transition';
+                if (ownerForm) ownerForm.classList.add('hidden');
+                if (empForm) empForm.classList.remove('hidden');
+            }
+        };
+
+        // Fallback agar tidak terjadi ReferenceError jika form disubmit sebelum module selesai dimuat
+        window.handleOwnerLogin = function (event) {
+            event.preventDefault();
+            if (typeof window.__realHandleOwnerLogin === 'function') {
+                return window.__realHandleOwnerLogin(event);
+            }
+            const container = document.getElementById('toast-container');
+            if (container) {
+                const toast = document.createElement('div');
+                toast.className = 'bg-amber-500 text-brand-ink px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 pointer-events-auto transition-all';
+                toast.textContent = 'Sistem sedang memuat, silakan coba lagi dalam beberapa detik...';
+                container.appendChild(toast);
+                setTimeout(() => toast.remove(), 3000);
+            }
+        };
+
+        window.handleEmployeeLogin = function (event) {
+            event.preventDefault();
+            if (typeof window.__realHandleEmployeeLogin === 'function') {
+                return window.__realHandleEmployeeLogin(event);
+            }
+            const container = document.getElementById('toast-container');
+            if (container) {
+                const toast = document.createElement('div');
+                toast.className = 'bg-amber-500 text-brand-ink px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-extrabold flex items-center gap-2 pointer-events-auto transition-all';
+                toast.textContent = 'Sistem sedang memuat, silakan coba lagi dalam beberapa detik...';
+                container.appendChild(toast);
+                setTimeout(() => toast.remove(), 3000);
+            }
+        };
+    </script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -6055,7 +6107,9 @@
             box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
         }
         .printed-at { font-size: 10px; color: rgba(255,255,255,0.88); margin-top: 6px; font-weight: 600; }
-        .content { padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 14px; background: #FAFCFB; }
+        .content { padding: 20px 24px 24px; display: block; background: #FAFCFB; }
+        .content > * { margin-bottom: 14px; }
+        .content > *:last-child { margin-bottom: 0; }
         .top-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 12px; }
         .section-box {
             border: 1.5px solid #D4E6DF;
@@ -6158,6 +6212,7 @@
         .mini-table td, .daily-table td { padding: 6px 6px; border-bottom: 1px solid #E5EFE8; }
         .daily-table th.num, .daily-table td.num { text-align: right; white-space: nowrap; }
         .daily-table tr:nth-child(even) { background: #F2F9F6; }
+        .daily-table tr { break-inside: avoid; page-break-inside: avoid; }
         .sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 8px; padding-top: 8px; }
         .sign-box {
             text-align: center;
@@ -6171,9 +6226,11 @@
         .sign-line { margin-top: 44px; border-top: 1.5px solid #15987E; padding-top: 5px; font-weight: 900; color: #0F7A65; }
         .sign-sub { font-size: 10px; color: #6B7280; margin-top: 1px; font-weight: 600; }
         @media print {
+            @page { margin: 10mm; }
             body { background: #FFFFFF; padding: 0; }
             .page { border: 1.5px solid #B7DDD3; box-shadow: none; border-radius: 14px; }
-            .section-box, .pay-box, .kpi-hero, .stat-card, .sign-box { break-inside: avoid; }
+            .top-grid, .pay-box, .kpi-hero, .stat-card, .sign-grid { break-inside: avoid; page-break-inside: avoid; }
+            .daily-box { break-inside: auto; page-break-inside: auto; }
         }
     </style>
 </head>
@@ -6284,7 +6341,7 @@
             ${lateSectionHtml}
 
             <!-- Tabel Rekapan Harian -->
-            <div class="section-box">
+            <div class="section-box daily-box">
                 <div class="section-title">📝 Rekapan Harian Absensi, KPI &amp; Estimasi Upah</div>
                 <table class="daily-table">
                     <thead>
@@ -7019,6 +7076,8 @@
 
         // Expose functions to window for inline onclick/onchange handlers
         Object.assign(window, {
+            __realHandleEmployeeLogin: handleEmployeeLogin,
+            __realHandleOwnerLogin: handleOwnerLogin,
             switchAuthLoginTab, handleEmployeeLogin, handleOwnerLogin, confirmLogout,
             changeActiveDate, onDatePickerChange, simulateNextDayCarryover, mobileNavJump,
             confirmResetDemoData, markAnnouncementAsRead, openEmployeeAnnouncementHistoryModal,
