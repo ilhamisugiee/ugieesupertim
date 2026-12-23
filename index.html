@@ -5908,10 +5908,11 @@
                 if (hasActivity) {
                     const k = calculateEmployeeKpi(dk, emp.id);
                     const w = computeEmployeeDailyWage(dk, emp.id);
+                    const dailyWageEarned = hasClockIn ? w.finalTotal : 0;
                     kpiSum += k.totalScore;
                     kpiDaysCount++;
                     totalRevenue += k.currentRev;
-                    totalDailyWageAccum += w.finalTotal;
+                    totalDailyWageAccum += dailyWageEarned;
                     dailyBreakdown.push({
                         dateKey: dk,
                         clockIn: rec.clockIn?.time || '-',
@@ -5919,7 +5920,7 @@
                         clockOut: rec.clockOut?.time || '-',
                         kpiScore: k.totalScore,
                         revenue: k.currentRev,
-                        dailyTotal: w.finalTotal
+                        dailyTotal: dailyWageEarned
                     });
                 }
             });
@@ -6143,6 +6144,8 @@
                 const rec = db.userRecords?.[dk]?.[emp.id] || {};
                 const k = calculateEmployeeKpi(dk, emp.id);
                 const w = computeEmployeeDailyWage(dk, emp.id);
+                const isPresentForWage = !!rec.clockIn;
+                const dailyWageForSlip = isPresentForWage ? w.finalTotal : 0;
 
                 let statusLabel = 'Tidak Hadir';
                 let statusType = 'absent';
@@ -6185,7 +6188,7 @@
                     rev: k.revPoints,
                     opn: k.opnamePoints,
                     kpi: k.totalScore,
-                    wage: w.finalTotal,
+                    wage: dailyWageForSlip,
                     note: noteText || '-'
                 });
             });
