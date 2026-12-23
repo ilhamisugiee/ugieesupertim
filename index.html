@@ -2009,6 +2009,81 @@
         </div>
     </div>
 
+    <!-- Modal Edit Akun Karyawan (Owner) -->
+    <div id="owner-edit-employee-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-brand-sageBorder space-y-4">
+            <div class="flex items-center justify-between pb-2.5 border-b border-brand-sageBorder">
+                <h3 class="text-base font-extrabold text-brand-ink flex items-center gap-2">
+                    <i data-lucide="user-cog" class="w-4 h-4 text-brand-teal"></i>
+                    <span>Edit Akun Karyawan</span>
+                </h3>
+                <button type="button" onclick="closeOwnerEditEmployeeModal()" class="p-1.5 rounded-xl bg-gray-100 text-gray-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form onsubmit="handleOwnerSaveEditedEmployee(event)" class="space-y-3">
+                <input type="hidden" id="edit-emp-id">
+                <div>
+                    <label class="block text-xs font-extrabold text-brand-ink mb-1">Nama Lengkap</label>
+                    <input type="text" id="edit-emp-name" required
+                        class="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-brand-sageBorder bg-brand-sageBg/40 focus:bg-white focus:border-brand-teal text-sm font-bold focus:outline-none">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-extrabold text-brand-ink mb-1">Jabatan</label>
+                        <input type="text" id="edit-emp-position" required
+                            class="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-brand-sageBorder bg-brand-sageBg/40 focus:bg-white focus:border-brand-teal text-sm font-bold focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-brand-ink mb-1">Gaji Pokok (Rp)</label>
+                        <input type="number" inputmode="numeric" id="edit-emp-salary" required min="0" step="50000"
+                            class="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-brand-sageBorder bg-white text-sm font-black text-right focus:border-brand-teal focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold text-brand-ink mb-1">Penempatan Outlet</label>
+                    <select id="edit-emp-outlet" required
+                        class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-brand-sageBorder bg-white text-xs sm:text-sm font-extrabold text-brand-ink focus:border-brand-teal focus:outline-none">
+                        <option value="ugiee_antang_raya">UGIEE – Antang Raya</option>
+                        <option value="ugiee_paleo_raya">UGIEE – Paleo Raya</option>
+                        <option value="ugiee_batua_raya">UGIEE – Batua Raya</option>
+                        <option value="ugiee_tamalate">UGIEE – Tamalate</option>
+                        <option value="ugiee_tamangapa">UGIEE – Tamangapa</option>
+                        <option value="ugiee_kampus_unhas">UGIEE – Kampus Unhas</option>
+                        <option value="ugiee_paleo_unimerz">UGIEE – Paleo Kampus Unimerz</option>
+                        <option value="ugiee_kampus_unibos_umi">UGIEE – Kampus Unibos/Umi</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-extrabold text-brand-ink mb-1">Jadwal Shift</label>
+                    <select id="edit-emp-shift" required
+                        class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-brand-sageBorder bg-white text-xs sm:text-sm font-bold text-brand-ink focus:border-brand-teal focus:outline-none">
+                        <option value="kampus">Shift Kampus (08:30 WITA - 17:30 WITA)</option>
+                        <option value="morning">Shift Morning (09:00 WITA - 17:00 WITA)</option>
+                        <option value="afternoon">Shift Afternoon (16:00 WITA - 24:00 WITA)</option>
+                        <option value="long">Long shift (11:30 WITA - 11:30 WITA)</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-extrabold text-brand-ink mb-1">Username Login</label>
+                        <input type="text" id="edit-emp-username" required
+                            class="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-brand-sageBorder bg-white text-sm font-bold focus:border-brand-teal focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-brand-ink mb-1">Password Login</label>
+                        <input type="text" id="edit-emp-password" required
+                            class="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-brand-sageBorder bg-white text-sm font-bold focus:border-brand-teal focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-2">
+                    <button type="button" onclick="closeOwnerEditEmployeeModal()" class="min-h-[44px] rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">Batal</button>
+                    <button type="submit" class="min-h-[44px] rounded-xl bg-brand-teal text-white font-extrabold text-xs">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
     <!-- Modal Kamera Depan Otomatis Wajib Selfie Absensi -->
     <div id="selfie-camera-modal" class="fixed inset-0 bg-black/85 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-brand-sageBorder space-y-3.5">
@@ -5611,7 +5686,7 @@
         }
 
         // Manajemen Akun Karyawan (Owner)
-        function renderOwnerEmployeeAccounts() {
+function renderOwnerEmployeeAccounts() {
             const listEl = document.getElementById('owner-employee-accounts-list');
             const countEl = document.getElementById('owner-emp-total-count');
             const emps = getEmployeesList();
@@ -5629,7 +5704,16 @@
                                 <div class="text-xs font-bold text-brand-teal">${escapeHtml(emp.position)} • ${outlet.name}</div>
                                 <div class="text-[11px] text-gray-500 mt-0.5">${shiftCfg.fullLabel}</div>
                             </div>
-                            <button type="button" onclick="deleteOwnerEmployee('${emp.id}')" class="p-2 rounded-xl bg-red-50 text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="openOwnerEditEmployeeModal('${emp.id}')" title="Edit Akun Karyawan"
+                                    class="p-2 rounded-xl bg-brand-sageLight hover:bg-brand-teal hover:text-white text-brand-teal transition">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" onclick="deleteOwnerEmployee('${emp.id}')" title="Hapus Akun Karyawan"
+                                    class="p-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
                         </div>
                         <div class="flex items-center justify-between text-[11px] bg-brand-sageBg px-3 py-2 rounded-xl">
                             <span>User: <strong>${escapeHtml(emp.username)}</strong> | Pass: <strong>${escapeHtml(emp.password)}</strong></span>
@@ -5638,6 +5722,68 @@
                     </div>
                 `;
             }).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function openOwnerEditEmployeeModal(empId) {
+            const emp = db.employees.find(e => e.id === empId);
+            if (!emp) return;
+            document.getElementById('edit-emp-id').value = emp.id;
+            document.getElementById('edit-emp-name').value = emp.name || '';
+            document.getElementById('edit-emp-position').value = emp.position || '';
+            document.getElementById('edit-emp-outlet').value = emp.outletId || OUTLETS[0].id;
+            document.getElementById('edit-emp-shift').value = normalizeShiftKey(emp.shift);
+            document.getElementById('edit-emp-username').value = emp.username || '';
+            document.getElementById('edit-emp-password').value = emp.password || '';
+            document.getElementById('edit-emp-salary').value = Number(emp.baseSalary) || 2200000;
+
+            const modal = document.getElementById('owner-edit-employee-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeOwnerEditEmployeeModal() {
+            const modal = document.getElementById('owner-edit-employee-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function handleOwnerSaveEditedEmployee(event) {
+            event.preventDefault();
+            const empId = document.getElementById('edit-emp-id')?.value;
+            const emp = db.employees.find(e => e.id === empId);
+            if (!emp) return;
+
+            const name = (document.getElementById('edit-emp-name')?.value || '').trim();
+            const position = (document.getElementById('edit-emp-position')?.value || '').trim();
+            const outletId = document.getElementById('edit-emp-outlet')?.value || OUTLETS[0].id;
+            const shift = document.getElementById('edit-emp-shift')?.value || 'morning';
+            const username = (document.getElementById('edit-emp-username')?.value || '').trim().toLowerCase();
+            const password = (document.getElementById('edit-emp-password')?.value || '').trim();
+            const baseSalary = Math.max(0, Math.round(Number(document.getElementById('edit-emp-salary')?.value) || 0));
+
+            if (!name || !username || !password) {
+                showToast('Nama, username, dan password wajib diisi!', 'error');
+                return;
+            }
+
+            emp.name = name;
+            emp.position = position;
+            emp.outletId = outletId;
+            emp.shift = shift;
+            emp.username = username;
+            emp.password = password;
+            emp.baseSalary = baseSalary;
+
+            saveDatabase();
+            closeOwnerEditEmployeeModal();
+            renderAll();
+            showToast(`Akun karyawan "${name}" berhasil diperbarui!`);
         }
 
         function handleOwnerAddEmployee(event) {
@@ -6964,6 +7110,9 @@
         // Render Awal & Jalankan Firebase Real-Time
         renderAll();
         initFirebaseRealtime();
+        window.openOwnerEditEmployeeModal = openOwnerEditEmployeeModal;
+        window.closeOwnerEditEmployeeModal = closeOwnerEditEmployeeModal;
+        window.handleOwnerSaveEditedEmployee = handleOwnerSaveEditedEmployee;
     </script>
 </body>
 </html>
