@@ -1642,19 +1642,14 @@
                 </div>
 
                 <!-- Rekapan KPI & Gaji / Bonus Bulanan Karyawan -->
-               <div class="bg-white rounded-3xl p-4 sm:p-6 border border-brand-sageBorder card-shadow space-y-4">
+                <div class="bg-white rounded-3xl p-4 sm:p-6 border border-brand-sageBorder card-shadow space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-brand-sageBorder/60">
                         <div>
-                            <div class="flex flex-wrap items-center gap-2">
-                                <h3 class="text-base font-extrabold text-brand-ink flex items-center gap-2">
-                                    <i data-lucide="award" class="w-5 h-5 text-brand-bee"></i>
-                                    <span>Rekapitulasi KPI & Gaji / Bonus Harian Karyawan</span>
-                                </h3>
-                                <span id="owner-payroll-days-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-brand-sageLight text-brand-teal">
-                                    0 Hari Terfilter
-                                </span>
-                            </div>
-                            <p class="text-xs text-gray-500 mt-0.5">Filter rentang tanggal, akumulasi kehadiran, KPI harian, gaji pokok harian, bonus KPI harian & total terima terakumulasi otomatis.</p>
+                            <h3 class="text-base font-extrabold text-brand-ink flex items-center gap-2">
+                                <i data-lucide="award" class="w-5 h-5 text-brand-bee"></i>
+                                <span>Rekapitulasi KPI & Gaji / Bonus Bulanan Karyawan</span>
+                            </h3>
+                            <p class="text-xs text-gray-500 mt-0.5">Filter rentang tanggal, akumulasi kehadiran, rata-rata skor KPI, gaji pokok, bonus otomatis & cetak Slip Gaji PDF.</p>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2">
@@ -1679,29 +1674,6 @@
                         </div>
                     </div>
 
-                    <div class="overflow-x-auto border border-brand-sageBorder/70 rounded-2xl">
-                        <table class="w-full text-left border-collapse">
-                            <thead class="bg-brand-sageBg text-[11px] font-extrabold uppercase tracking-wider text-gray-600 border-b border-brand-sageBorder">
-                                <tr>
-                                    <th class="py-3 px-3">Karyawan & Outlet</th>
-                                    <th class="py-3 px-2 text-center">Hadir / Hari</th>
-                                    <th class="py-3 px-2 text-right">Gaji Pokok Harian</th>
-                                    <th class="py-3 px-2 text-center">KPI Harian</th>
-                                    <th class="py-3 px-3 text-right">Bonus KPI Harian</th>
-                                    <th class="py-3 px-3 text-right">Total Terima Harian</th>
-                                    <th class="py-3 px-3 text-center">Slip Gaji</th>
-                                </tr>
-                            </thead>
-                            <tbody id="owner-payroll-tbody" class="divide-y divide-brand-sageBorder/60 text-xs sm:text-sm bg-white">
-                                <!-- Rendered via JS -->
-                            </tbody>
-                            <tfoot id="owner-payroll-tfoot" class="bg-brand-sageBg/80 border-t-2 border-brand-sageBorder text-xs sm:text-sm font-black text-brand-ink">
-                                <!-- Rendered via JS -->
-                            </tfoot>
-                        </table>
-                    </div>
-                </div>
-                
                     <div class="overflow-x-auto border border-brand-sageBorder/70 rounded-2xl">
                         <table class="w-full text-left border-collapse">
                             <thead class="bg-brand-sageBg text-[11px] font-extrabold uppercase tracking-wider text-gray-600 border-b border-brand-sageBorder">
@@ -6051,73 +6023,50 @@ function renderOwnerEmployeeAccounts() {
             renderOwnerPayrollAndCash();
         }
 
-        function getDateKeysInRange(startDate, endDate) {
-            const keys = [];
-            if (!startDate || !endDate) return keys;
-            let cursor = startDate;
-            let guard = 0;
-            while (cursor <= endDate && guard < 366) {
-                keys.push(cursor);
-                cursor = addDaysToDateKey(cursor, 1);
-                guard++;
-            }
-            return keys;
-        }
-
         function getPayrollRowStats(emp, startDate, endDate) {
             const maxBonus = Number(db.settings.maxMonthlyBonus) || 500000;
-            const workDays = Math.max(1, Number(db.settings?.workDaysPerMonth) || 30);
             const base = Number(emp.baseSalary) || 2200000;
-            const dailyBase = Math.round(base / workDays);
-            const cfgDailyMaxBonus = Number(db.settings?.dailyMaxBonus) || 0;
-            const dailyMaxBonus = cfgDailyMaxBonus > 0 ? cfgDailyMaxBonus : Math.round(maxBonus / workDays);
-
-            const rangeDates = getDateKeysInRange(startDate, endDate);
-            const filteredDaysCount = rangeDates.length;
-
             let daysPresent = 0;
             let kpiSum = 0;
             let kpiDaysCount = 0;
             let totalRevenue = 0;
-            let totalDailyBaseAccum = 0;
-            let totalDailyBonusAccum = 0;
             let totalDailyWageAccum = 0;
             let lateDays = 0;
             let onTimeDays = 0;
             const dailyBreakdown = [];
 
-            rangeDates.forEach(dk => {
-                const rec = db.userRecords?.[dk]?.[emp.id];
-                const hasClockIn = !!rec?.clockIn;
-                const k = calculateEmployeeKpi(dk, emp.id);
-                const w = computeEmployeeDailyWage(dk, emp.id);
+            const allDates = new Set(Object.keys(db.userRecords || {}));
+            allDates.add(activeDateKey);
+            const sortedDates = Array.from(allDates)
+                .filter(dk => dk >= startDate && dk <= endDate)
+                .sort();
 
+            sortedDates.forEach(dk => {
+                const rec = db.userRecords?.[dk]?.[emp.id];
+                if (!rec) return;
+                const hasClockIn = !!rec.clockIn;
+                const hasActivity = hasClockIn || !!rec.clockOut || Object.keys(rec.completedTasks || {}).length > 0;
                 if (hasClockIn) {
                     daysPresent++;
                     if (rec.clockIn.status === 'Terlambat') lateDays++;
                     else onTimeDays++;
+                }
+                if (hasActivity) {
+                    const k = calculateEmployeeKpi(dk, emp.id);
+                    const w = computeEmployeeDailyWage(dk, emp.id);
+                    const dailyWageEarned = hasClockIn ? w.finalTotal : 0;
                     kpiSum += k.totalScore;
                     kpiDaysCount++;
-                }
-
-                const dayBase = hasClockIn ? w.dailyBase : 0;
-                const dayBonus = hasClockIn ? w.dailyBonus : 0;
-                const dayTotal = hasClockIn ? w.finalTotal : 0;
-
-                totalDailyBaseAccum += dayBase;
-                totalDailyBonusAccum += dayBonus;
-                totalDailyWageAccum += dayTotal;
-                totalRevenue += k.currentRev;
-
-                if (hasClockIn || !!rec?.clockOut || Object.keys(rec?.completedTasks || {}).length > 0) {
+                    totalRevenue += k.currentRev;
+                    totalDailyWageAccum += dailyWageEarned;
                     dailyBreakdown.push({
                         dateKey: dk,
-                        clockIn: rec?.clockIn?.time || '-',
-                        clockInStatus: rec?.clockIn?.status || '-',
-                        clockOut: rec?.clockOut?.time || '-',
+                        clockIn: rec.clockIn?.time || '-',
+                        clockInStatus: rec.clockIn?.status || '-',
+                        clockOut: rec.clockOut?.time || '-',
                         kpiScore: k.totalScore,
                         revenue: k.currentRev,
-                        dailyTotal: dayTotal
+                        dailyTotal: dailyWageEarned
                     });
                 }
             });
@@ -6125,23 +6074,15 @@ function renderOwnerEmployeeAccounts() {
             const avgKpi = kpiDaysCount > 0
                 ? Math.round((kpiSum / kpiDaysCount) * 10) / 10
                 : calculateEmployeeKpi(activeDateKey, emp.id).totalScore;
-
-            const avgDailyBonus = daysPresent > 0 ? Math.round(totalDailyBonusAccum / daysPresent) : 0;
-            const bonus = totalDailyBonusAccum;
-            const total = totalDailyWageAccum;
+            const bonus = Math.round((avgKpi / 100) * maxBonus);
+            const total = base + bonus;
 
             return {
-                filteredDaysCount,
                 daysPresent,
                 onTimeDays,
                 lateDays,
                 avgKpi,
                 base,
-                dailyBase,
-                dailyMaxBonus,
-                avgDailyBonus,
-                totalDailyBaseAccum,
-                totalDailyBonusAccum,
                 bonus,
                 total,
                 totalRevenue,
@@ -6158,50 +6099,26 @@ function renderOwnerEmployeeAccounts() {
             if (maxBonusInp) maxBonusInp.value = maxBonus;
 
             const { startDate, endDate } = getPayrollDateRange();
-            const filteredDaysCount = getDateKeysInRange(startDate, endDate).length;
-            const daysBadge = document.getElementById('owner-payroll-days-badge');
-            if (daysBadge) daysBadge.textContent = `${filteredDaysCount} Hari Terfilter`;
-
-            const tfoot = document.getElementById('owner-payroll-tfoot');
-            let grandPresent = 0;
-            let grandDailyBase = 0;
-            let grandDailyBonus = 0;
-            let grandTotal = 0;
 
             if (tbody) {
                 tbody.innerHTML = getEmployeesList().map(emp => {
                     const stats = getPayrollRowStats(emp, startDate, endDate);
                     const outlet = getOutletObj(emp.outletId);
-                    grandPresent += stats.daysPresent;
-                    grandDailyBase += stats.totalDailyBaseAccum;
-                    grandDailyBonus += stats.totalDailyBonusAccum;
-                    grandTotal += stats.total;
-
                     return `
                         <tr>
                             <td class="py-3 px-3">
                                 <div class="font-extrabold text-brand-ink">${escapeHtml(emp.name)}</div>
                                 <div class="text-[11px] font-bold text-brand-teal">${outlet.name}</div>
-                                <div class="mt-1 flex items-center gap-1.5 text-[10px] text-gray-500">
-                                    <span>Pokok/bln:</span>
-                                    <input type="number" inputmode="numeric" min="0" step="50000" value="${stats.base}"
-                                        onchange="updateEmployeeBaseSalary('${emp.id}', this.value)"
-                                        class="w-24 text-right rounded-md border border-brand-sageBorder bg-white px-1.5 py-0.5 text-[10px] font-bold text-brand-ink focus:border-brand-teal focus:outline-none">
-                                </div>
                             </td>
-                            <td class="py-3 px-2 text-center font-extrabold text-brand-ink">
-                                <div>${stats.daysPresent} / ${stats.filteredDaysCount} Hari</div>
-                            </td>
-                            <td class="py-3 px-2 text-right tabular-nums">
-                                <div class="font-black text-brand-ink">${formatRupiah(stats.dailyBase)}</div>
-                                <div class="text-[10px] text-gray-500">Akum: ${formatRupiah(stats.totalDailyBaseAccum)}</div>
-                            </td>
+                            <td class="py-3 px-2 text-center font-extrabold text-brand-ink">${stats.daysPresent} Hari</td>
                             <td class="py-3 px-2 text-center font-black text-brand-teal">${stats.avgKpi}%</td>
-                            <td class="py-3 px-3 text-right tabular-nums">
-                                <div class="font-black text-amber-700">${formatRupiah(stats.avgDailyBonus)}</div>
-                                <div class="text-[10px] text-gray-500">Akum: ${formatRupiah(stats.totalDailyBonusAccum)}</div>
+                            <td class="py-3 px-3 text-right">
+                                <input type="number" inputmode="numeric" min="0" step="50000" value="${stats.base}"
+                                    onchange="updateEmployeeBaseSalary('${emp.id}', this.value)"
+                                    class="w-28 text-right rounded-lg border border-brand-sageBorder bg-white px-2 py-1 text-xs font-black text-brand-ink focus:border-brand-teal focus:outline-none">
                             </td>
-                            <td class="py-3 px-3 text-right font-black text-brand-ink tabular-nums">${formatRupiah(stats.total)}</td>
+                            <td class="py-3 px-3 text-right font-bold text-amber-700">${formatRupiah(stats.bonus)}</td>
+                            <td class="py-3 px-3 text-right font-black text-brand-ink">${formatRupiah(stats.total)}</td>
                             <td class="py-3 px-3 text-center whitespace-nowrap">
                                 <button type="button" onclick="printEmployeePayslip('${emp.id}')"
                                     class="min-h-[34px] px-3 py-1.5 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white text-[11px] font-extrabold inline-flex items-center gap-1 shadow-xs transition">
@@ -6212,20 +6129,6 @@ function renderOwnerEmployeeAccounts() {
                         </tr>
                     `;
                 }).join('');
-            }
-
-            if (tfoot) {
-                tfoot.innerHTML = `
-                    <tr>
-                        <td class="py-3 px-3">TOTAL SELURUH KARYAWAN (${filteredDaysCount} Hari)</td>
-                        <td class="py-3 px-2 text-center">${grandPresent} Hadir</td>
-                        <td class="py-3 px-2 text-right tabular-nums">${formatRupiah(grandDailyBase)}</td>
-                        <td class="py-3 px-2 text-center">-</td>
-                        <td class="py-3 px-3 text-right text-amber-800 tabular-nums">${formatRupiah(grandDailyBonus)}</td>
-                        <td class="py-3 px-3 text-right text-brand-teal tabular-nums">${formatRupiah(grandTotal)}</td>
-                        <td class="py-3 px-3 text-center">-</td>
-                    </tr>
-                `;
             }
 
             // Sinkronisasi input Pengaturan Rumus Gaji Harian & Tabel Rekap Gaji Harian
