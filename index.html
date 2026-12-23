@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>UGIEE! SuperTim</title>
+    <title>UGIEE! SuperTim — SOP KPI, Absensi, Stock Opname & Penjualan</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons -->
@@ -1700,13 +1700,21 @@
                                 <i data-lucide="award" class="w-5 h-5 text-brand-bee"></i>
                                 <span>Rekapitulasi KPI & Gaji / Bonus Bulanan Karyawan</span>
                             </h3>
-                            <p class="text-xs text-gray-500 mt-0.5">Akumulasi kehadiran, rata-rata skor KPI bulanan, gaji pokok & perhitungan bonus otomatis.</p>
+                            <p class="text-xs text-gray-500 mt-0.5">Filter rentang tanggal, akumulasi kehadiran, rata-rata skor KPI, gaji pokok, bonus otomatis & cetak Slip Gaji PDF.</p>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2">
+                            <label class="flex items-center gap-1.5 bg-brand-sageBg px-2.5 py-1.5 rounded-xl border border-brand-sageBorder text-xs font-extrabold text-brand-ink">
+                                <span class="text-gray-500">Dari:</span>
+                                <input type="date" id="owner-payroll-start-date" onchange="renderOwnerPayrollAndCash()" class="bg-transparent focus:outline-none">
+                            </label>
+                            <label class="flex items-center gap-1.5 bg-brand-sageBg px-2.5 py-1.5 rounded-xl border border-brand-sageBorder text-xs font-extrabold text-brand-ink">
+                                <span class="text-gray-500">Sampai:</span>
+                                <input type="date" id="owner-payroll-end-date" onchange="renderOwnerPayrollAndCash()" class="bg-transparent focus:outline-none">
+                            </label>
                             <label class="flex items-center gap-1.5 bg-brand-sageBg px-3 py-1.5 rounded-xl border border-brand-sageBorder text-xs font-extrabold text-brand-ink">
                                 <span>Bulan:</span>
-                                <input type="month" id="owner-payroll-month" onchange="renderOwnerPayrollAndCash()" class="bg-transparent focus:outline-none">
+                                <input type="month" id="owner-payroll-month" onchange="onOwnerPayrollMonthChange(this.value)" class="bg-transparent focus:outline-none">
                             </label>
                             <label class="flex items-center gap-1.5 bg-brand-beeLight/70 px-3 py-1.5 rounded-xl border border-amber-200 text-xs font-extrabold text-amber-950">
                                 <span>Max Bonus KPI (Rp):</span>
@@ -1727,6 +1735,7 @@
                                     <th class="py-3 px-3 text-right">Gaji Pokok (Rp)</th>
                                     <th class="py-3 px-3 text-right">Bonus KPI</th>
                                     <th class="py-3 px-3 text-right">Total Terima</th>
+                                    <th class="py-3 px-3 text-center">Slip Gaji</th>
                                 </tr>
                             </thead>
                             <tbody id="owner-payroll-tbody" class="divide-y divide-brand-sageBorder/60 text-xs sm:text-sm bg-white">
@@ -4693,6 +4702,16 @@
             showToast(`Max Bonus KPI Bulanan diubah ke ${formatRupiah(db.settings.maxMonthlyBonus)}`);
         }
 
+        function updateEmployeeBaseSalary(empId, rawVal) {
+            const emp = getEmployeesList().find(e => e.id === empId);
+            if (!emp) return;
+            const parsed = Math.max(0, Math.round(Number(rawVal) || 0));
+            emp.baseSalary = parsed;
+            saveDatabase();
+            renderAll();
+            showToast(`Gaji pokok ${emp.name} diubah menjadi ${formatRupiah(parsed)}`);
+        }
+
         // ==========================================
         // RENDER UTAMA KARYAWAN
         // ==========================================
@@ -5882,6 +5901,8 @@
             const attDateEl = document.getElementById('owner-att-date');
             const attMonthEl = document.getElementById('owner-att-month');
             const payMonthEl = document.getElementById('owner-payroll-month');
+            const payStartEl = document.getElementById('owner-payroll-start-date');
+            const payEndEl = document.getElementById('owner-payroll-end-date');
             const maxBonusEl = document.getElementById('owner-max-bonus-input');
             const workDaysEl = document.getElementById('cfg-work-days');
             const dailyMaxBonusEl = document.getElementById('cfg-daily-max-bonus');
@@ -5890,6 +5911,13 @@
             if (attDateEl && !attDateEl.value) attDateEl.value = activeDateKey;
             if (attMonthEl && !attMonthEl.value) attMonthEl.value = activeDateKey.slice(0, 7);
             if (payMonthEl && !payMonthEl.value) payMonthEl.value = activeDateKey.slice(0, 7);
+            if (payStartEl && !payStartEl.value) {
+                const mk = payMonthEl?.value || activeDateKey.slice(0, 7);
+                payStartEl.value = `${mk}-01`;
+            }
+            if (payEndEl && !payEndEl.value) {
+                payEndEl.value = activeDateKey;
+            }
             if (maxBonusEl) maxBonusEl.value = Number(db.settings.maxMonthlyBonus) || 500000;
             if (workDaysEl) workDaysEl.value = Number(db.settings.workDaysPerMonth) || 30;
             if (dailyMaxBonusEl) dailyMaxBonusEl.value = Number(db.settings.dailyMaxBonus) || 0;
@@ -5898,9 +5926,14 @@
             renderOwnerAttendanceRecap();
 
             const monthKey = payMonthEl?.value || activeDateKey.slice(0, 7);
+            const startDate = payStartEl?.value || `${monthKey}-01`;
+            const endDate = payEndEl?.value || activeDateKey;
+            const rangeStart = startDate <= endDate ? startDate : endDate;
+            const rangeEnd = startDate <= endDate ? endDate : startDate;
+
             const maxBonus = Number(db.settings.maxMonthlyBonus) || 500000;
-            const monthDates = Object.keys(db.userRecords || {}).filter(dk => dk.startsWith(monthKey));
-            if (monthDates.length === 0) monthDates.push(activeDateKey);
+            const recordedDates = Object.keys(db.userRecords || {}).filter(dk => dk >= rangeStart && dk <= rangeEnd).sort();
+            const monthDates = recordedDates.length > 0 ? recordedDates : [rangeEnd];
 
             const payTbody = document.getElementById('owner-payroll-tbody');
             if (payTbody) {
@@ -5920,9 +5953,21 @@
                             <td class="py-2.5 px-3"><div class="text-xs font-extrabold text-brand-ink">${escapeHtml(emp.name)}</div><div class="text-[10px] text-gray-500">${escapeHtml(getOutletObj(emp.outletId).name)}</div></td>
                             <td class="py-2.5 px-2 text-center text-xs font-bold">${hadir} hr</td>
                             <td class="py-2.5 px-2 text-center text-xs font-black text-brand-teal">${avgKpi}%</td>
-                            <td class="py-2.5 px-3 text-right text-xs font-bold">${formatRupiah(base)}</td>
+                            <td class="py-2.5 px-3 text-right">
+                                <input type="number" inputmode="numeric" min="0" step="50000" value="${base}"
+                                    aria-label="Gaji Pokok ${escapeHtml(emp.name)}"
+                                    onchange="updateEmployeeBaseSalary('${emp.id}', this.value)"
+                                    class="w-32 text-right px-2.5 py-1.5 rounded-xl border border-brand-sageBorder bg-brand-sageBg/50 focus:bg-white focus:border-brand-teal text-xs font-black text-brand-ink tabular-nums focus:outline-none">
+                            </td>
                             <td class="py-2.5 px-3 text-right text-xs font-bold text-amber-700">${formatRupiah(bonus)}</td>
                             <td class="py-2.5 px-3 text-right text-xs font-black text-brand-ink">${formatRupiah(base + bonus)}</td>
+                            <td class="py-2.5 px-3 text-center">
+                                <button type="button" onclick="printEmployeePayslip('${emp.id}')"
+                                    class="min-h-[34px] px-2.5 py-1.5 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white text-[11px] font-extrabold inline-flex items-center gap-1 shadow-xs transition whitespace-nowrap">
+                                    <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                                    <span>Slip PDF</span>
+                                </button>
+                            </td>
                         </tr>
                     `;
                 }).join('');
@@ -6043,6 +6088,444 @@
         function exportOwnerOpnamePdf() { window.print(); }
         function exportOwnerSalesPdf() { window.print(); }
         function exportOwnerKpiSopPdf() { window.print(); }
+
+        function onOwnerPayrollMonthChange(monthVal) {
+            if (!monthVal) return;
+            const [y, m] = monthVal.split('-').map(Number);
+            const lastDay = new Date(y, m, 0).getDate();
+            const payStartEl = document.getElementById('owner-payroll-start-date');
+            const payEndEl = document.getElementById('owner-payroll-end-date');
+            if (payStartEl) payStartEl.value = `${monthVal}-01`;
+            if (payEndEl) payEndEl.value = `${monthVal}-${String(lastDay).padStart(2, '0')}`;
+            renderOwnerPayrollAndCash();
+        }
+
+        function printEmployeePayslip(empId) {
+            const emp = getEmployeeUser(empId);
+            if (!emp) return;
+            const outlet = getOutletObj(emp.outletId);
+            const payStartEl = document.getElementById('owner-payroll-start-date');
+            const payEndEl = document.getElementById('owner-payroll-end-date');
+            const startDate = payStartEl?.value || `${activeDateKey.slice(0, 7)}-01`;
+            const endDate = payEndEl?.value || activeDateKey;
+            const rangeStart = startDate <= endDate ? startDate : endDate;
+            const rangeEnd = startDate <= endDate ? endDate : startDate;
+
+            const recordedDates = Object.keys(db.userRecords || {}).filter(dk => dk >= rangeStart && dk <= rangeEnd).sort();
+            const evalDates = recordedDates.length > 0 ? recordedDates : [rangeEnd];
+
+            let hadir = 0;
+            let tepatWaktu = 0;
+            let terlambat = 0;
+            let tidakHadir = 0;
+            let sumKpi = 0;
+            let sumAtt = 0;
+            let sumSop = 0;
+            let sumRev = 0;
+            let sumOpn = 0;
+            const lateDetails = [];
+
+            const dailyRowsHtml = evalDates.map((dk, idx) => {
+                const r = db.userRecords?.[dk]?.[emp.id];
+                const k = calculateEmployeeKpi(dk, emp.id);
+                const w = getDailyWageMetrics(dk, emp.id);
+                const isPresent = !!r?.clockIn;
+                const isLate = isPresent && r.clockIn.status !== 'Tepat Waktu';
+
+                if (isPresent) {
+                    hadir++;
+                    if (isLate) {
+                        terlambat++;
+                        lateDetails.push({
+                            dateLabel: formatDateKeyIndo(dk),
+                            time: r.clockIn.time || '-',
+                            note: r.clockIn.note || r.clockOut?.note || 'Tidak ada catatan keterangan'
+                        });
+                    } else {
+                        tepatWaktu++;
+                    }
+                } else {
+                    tidakHadir++;
+                }
+
+                sumKpi += k.totalScore;
+                sumAtt += k.attPoints;
+                sumSop += k.sopPoints;
+                sumRev += k.revPoints;
+                sumOpn += k.opnamePoints;
+
+                const rowBg = idx % 2 === 0 ? '#FFFFFF' : '#F8FBFA';
+                const statusBadge = !isPresent
+                    ? `<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#F3F4F6;color:#6B7280;font-weight:700;font-size:10px;">Tidak Hadir</span>`
+                    : isLate
+                        ? `<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#FEE2E2;color:#B91C1C;font-weight:800;font-size:10px;">Terlambat • ${escapeHtml(r.clockIn.time || '')}</span>`
+                        : `<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#D1FAE5;color:#065F46;font-weight:800;font-size:10px;">Tepat Waktu • ${escapeHtml(r.clockIn.time || '')}</span>`;
+
+                const scoreColor = k.totalScore >= 85 ? '#065F46' : (k.totalScore >= 70 ? '#0F7A65' : (k.totalScore >= 50 ? '#B45309' : '#B91C1C'));
+                const noteText = r?.clockIn?.note || r?.clockOut?.note || '-';
+
+                return `
+                    <tr style="background:${rowBg};">
+                        <td style="padding:7px 8px;border-bottom:1px solid #E2ECE6;font-weight:700;white-space:nowrap;">${formatDateKeyIndo(dk)}</td>
+                        <td style="padding:7px 8px;border-bottom:1px solid #E2ECE6;text-align:center;">${statusBadge}</td>
+                        <td style="padding:7px 6px;border-bottom:1px solid #E2ECE6;text-align:center;color:#374151;">${k.attPoints}%</td>
+                        <td style="padding:7px 6px;border-bottom:1px solid #E2ECE6;text-align:center;color:#374151;">${k.sopPoints}%</td>
+                        <td style="padding:7px 6px;border-bottom:1px solid #E2ECE6;text-align:center;color:#374151;">${k.revPoints}%</td>
+                        <td style="padding:7px 6px;border-bottom:1px solid #E2ECE6;text-align:center;color:#374151;">${k.opnamePoints}%</td>
+                        <td style="padding:7px 6px;border-bottom:1px solid #E2ECE6;text-align:center;font-weight:900;color:${scoreColor};">${k.totalScore}%</td>
+                        <td style="padding:7px 8px;border-bottom:1px solid #E2ECE6;text-align:right;font-weight:700;color:#172622;white-space:nowrap;">${formatRupiah(w.finalTotal)}</td>
+                        <td style="padding:7px 8px;border-bottom:1px solid #E2ECE6;color:#6B7280;font-size:10px;">${escapeHtml(noteText)}</td>
+                    </tr>
+                `;
+            }).join('');
+
+            const daysCount = evalDates.length;
+            const avgKpi = Math.round((sumKpi / daysCount) * 10) / 10;
+            const avgAtt = Math.round((sumAtt / daysCount) * 10) / 10;
+            const avgSop = Math.round((sumSop / daysCount) * 10) / 10;
+            const avgRev = Math.round((sumRev / daysCount) * 10) / 10;
+            const avgOpn = Math.round((sumOpn / daysCount) * 10) / 10;
+
+            const kpiGrade = avgKpi >= 90 ? 'SuperTim (A+)'
+                : avgKpi >= 80 ? 'Sangat Baik (A)'
+                : avgKpi >= 70 ? 'Baik (B)'
+                : avgKpi >= 50 ? 'Cukup (C)'
+                : 'Perlu Ditingkatkan';
+
+            const baseSalary = Number(emp.baseSalary) || 2200000;
+            const maxBonus = Number(db.settings.maxMonthlyBonus) || 500000;
+            const bonusKpi = Math.round((avgKpi / 100) * maxBonus);
+            const totalTakeHome = baseSalary + bonusKpi;
+            const shiftCfg = getShiftConfig(emp.shift);
+
+            const lateSectionHtml = terlambat > 0
+                ? `
+                    <div style="margin-top:16px;border-radius:12px;border:1.5px solid #FCA5A5;background:#FEF2F2;padding:12px 14px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                            <div style="font-size:11px;font-weight:900;color:#991B1B;text-transform:uppercase;letter-spacing:0.4px;">
+                                ⚠️ Keterangan Keterlambatan (${terlambat} Hari)
+                            </div>
+                            <span style="background:#DC2626;color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;">
+                                Jadwal Masuk: ${escapeHtml(shiftCfg.start)} WITA
+                            </span>
+                        </div>
+                        <table style="width:100%;border-collapse:collapse;font-size:11px;background:#fff;border-radius:8px;overflow:hidden;">
+                            <thead>
+                                <tr style="background:#FEE2E2;color:#7F1D1D;">
+                                    <th style="padding:6px 8px;text-align:left;border-bottom:1px solid #FECACA;">Tanggal</th>
+                                    <th style="padding:6px 8px;text-align:center;border-bottom:1px solid #FECACA;">Jam Masuk</th>
+                                    <th style="padding:6px 8px;text-align:left;border-bottom:1px solid #FECACA;">Catatan / Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${lateDetails.map(ld => `
+                                    <tr>
+                                        <td style="padding:5px 8px;border-bottom:1px solid #FEE2E2;font-weight:700;color:#7F1D1D;">${ld.dateLabel}</td>
+                                        <td style="padding:5px 8px;border-bottom:1px solid #FEE2E2;text-align:center;font-weight:800;color:#B91C1C;">${escapeHtml(ld.time)} WITA</td>
+                                        <td style="padding:5px 8px;border-bottom:1px solid #FEE2E2;color:#4B5563;">${escapeHtml(ld.note)}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                `
+                : `
+                    <div style="margin-top:16px;border-radius:12px;border:1.5px solid #6EE7B7;background:#ECFDF5;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;">
+                        <div style="font-size:12px;font-weight:800;color:#065F46;">
+                            ✅ Catatan Disiplin Kehadiran: Sangat Baik (0 Keterlambatan pada periode ini)
+                        </div>
+                        <span style="background:#10B981;color:#fff;font-size:10px;font-weight:800;padding:2px 9px;border-radius:999px;">DISIPLIN</span>
+                    </div>
+                `;
+
+            const win = window.open('', '_blank', 'width=920,height=980');
+            if (!win) {
+                showToast('Popup diblokir browser. Izinkan popup untuk mencetak Slip Gaji PDF.', 'warning');
+                return;
+            }
+
+            win.document.write(`
+                <!DOCTYPE html>
+                <html lang="id">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Slip Gaji - ${escapeHtml(emp.name)} (${rangeStart} s.d. ${rangeEnd})</title>
+                    <style>
+                        * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+                        body {
+                            font-family: 'Segoe UI', Arial, sans-serif;
+                            color: #172622;
+                            background: #EEF4F0;
+                            margin: 0;
+                            padding: 20px;
+                        }
+                        .sheet {
+                            max-width: 840px;
+                            margin: 0 auto;
+                            background: #FFFFFF;
+                            border-radius: 18px;
+                            overflow: hidden;
+                            box-shadow: 0 12px 32px rgba(21, 152, 126, 0.14);
+                            border: 1px solid #C7D8C7;
+                        }
+                        .hero {
+                            background: linear-gradient(135deg, #15987E 0%, #0F7A65 100%);
+                            color: #FFFFFF;
+                            padding: 22px 26px;
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            gap: 16px;
+                        }
+                        .brand-title { font-size: 24px; font-weight: 900; letter-spacing: -0.4px; }
+                        .brand-accent { color: #FBC14D; }
+                        .brand-sub { font-size: 12px; opacity: 0.9; margin-top: 2px; }
+                        .period-pill {
+                            background: rgba(255,255,255,0.16);
+                            border: 1px solid rgba(255,255,255,0.35);
+                            border-radius: 12px;
+                            padding: 8px 14px;
+                            text-align: right;
+                            font-size: 11px;
+                        }
+                        .content { padding: 22px 26px 26px; }
+                        .info-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; }
+                        .card {
+                            background: #F3F7F4;
+                            border: 1px solid #C7D8C7;
+                            border-radius: 12px;
+                            padding: 12px 14px;
+                            font-size: 12px;
+                        }
+                        .card-title {
+                            font-size: 10px;
+                            font-weight: 900;
+                            text-transform: uppercase;
+                            letter-spacing: 0.5px;
+                            color: #0F7A65;
+                            margin-bottom: 8px;
+                        }
+                        .kpi-grid {
+                            display: grid;
+                            grid-template-columns: repeat(5, 1fr);
+                            gap: 8px;
+                            margin-top: 14px;
+                        }
+                        .kpi-pill {
+                            border-radius: 12px;
+                            padding: 10px 8px;
+                            text-align: center;
+                            border: 1px solid transparent;
+                        }
+                        .kpi-pill .lbl { font-size: 10px; font-weight: 700; opacity: 0.85; }
+                        .kpi-pill .val { font-size: 15px; font-weight: 900; margin-top: 2px; }
+                        .salary-box {
+                            margin-top: 16px;
+                            border: 1.5px solid #C7D8C7;
+                            border-radius: 12px;
+                            padding: 14px 16px;
+                            background: #FFFFFF;
+                        }
+                        .sal-row {
+                            display: flex;
+                            justify-content: space-between;
+                            padding: 6px 0;
+                            font-size: 12px;
+                            border-bottom: 1px dashed #D1DDD6;
+                        }
+                        .total-banner {
+                            margin-top: 12px;
+                            background: linear-gradient(135deg, #FEF4E3 0%, #FDE68A 100%);
+                            border: 2px solid #F7A928;
+                            border-radius: 12px;
+                            padding: 12px 16px;
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                        }
+                        table.daily {
+                            width: 100%;
+                            border-collapse: collapse;
+                            font-size: 11px;
+                            margin-top: 8px;
+                            border: 1px solid #C7D8C7;
+                            border-radius: 10px;
+                            overflow: hidden;
+                        }
+                        table.daily thead tr {
+                            background: #15987E;
+                            color: #FFFFFF;
+                        }
+                        table.daily th {
+                            padding: 8px 6px;
+                            font-size: 10px;
+                            text-transform: uppercase;
+                            letter-spacing: 0.3px;
+                        }
+                        .sign-grid {
+                            display: grid;
+                            grid-template-columns: 1fr 1fr;
+                            gap: 24px;
+                            margin-top: 34px;
+                            text-align: center;
+                            font-size: 12px;
+                        }
+                        .no-print {
+                            max-width: 840px;
+                            margin: 0 auto 12px;
+                            display: flex;
+                            justify-content: flex-end;
+                            gap: 8px;
+                        }
+                        @media print {
+                            body { background: #fff; padding: 0; }
+                            .sheet { box-shadow: none; border: none; border-radius: 0; }
+                            .no-print { display: none; }
+                        }
+                    </style>
+                </head>
+                <body>
+                    <div class="no-print">
+                        <button onclick="window.print()" style="background:#15987E;color:#fff;border:none;padding:10px 18px;border-radius:10px;font-weight:800;font-size:12px;cursor:pointer;box-shadow:0 4px 12px rgba(21,152,126,0.25);">
+                            🖨️ Cetak / Simpan sebagai PDF
+                        </button>
+                    </div>
+
+                    <div class="sheet">
+                        <div class="hero">
+                            <div>
+                                <div class="brand-title">UGIEE! <span class="brand-accent">SuperTim</span></div>
+                                <div class="brand-sub">Slip Gaji, Rekapitulasi Absensi & Laporan Kinerja KPI Karyawan</div>
+                            </div>
+                            <div class="period-pill">
+                                <div style="font-weight:800;font-size:12px;">${formatDateKeyIndo(rangeStart)} – ${formatDateKeyIndo(rangeEnd)}</div>
+                                <div style="opacity:0.85;margin-top:2px;">Dicetak: ${formatDateKeyIndo(getTodayDateKey())}</div>
+                            </div>
+                        </div>
+
+                        <div class="content">
+                            <div class="info-grid">
+                                <div class="card">
+                                    <div class="card-title">Identitas Karyawan</div>
+                                    <div style="margin-bottom:3px;"><strong>Nama:</strong> ${escapeHtml(emp.name)}</div>
+                                    <div style="margin-bottom:3px;"><strong>Jabatan:</strong> ${escapeHtml(emp.position)}</div>
+                                    <div style="margin-bottom:3px;"><strong>Outlet:</strong> ${escapeHtml(outlet.name)}</div>
+                                    <div><strong>Jadwal Shift:</strong> ${escapeHtml(shiftCfg.fullLabel)}</div>
+                                </div>
+                                <div class="card" style="background:#FEF4E3;border-color:#FCD34D;">
+                                    <div class="card-title" style="color:#92400E;">Ringkasan Kehadiran (${daysCount} Hari Evaluasi)</div>
+                                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;">
+                                        <div style="background:#fff;padding:6px 8px;border-radius:8px;border:1px solid #FDE68A;">
+                                            <div style="color:#6B7280;">Total Hadir</div>
+                                            <strong style="font-size:14px;color:#172622;">${hadir} Hari</strong>
+                                        </div>
+                                        <div style="background:#ECFDF5;padding:6px 8px;border-radius:8px;border:1px solid #A7F3D0;">
+                                            <div style="color:#065F46;">Tepat Waktu</div>
+                                            <strong style="font-size:14px;color:#065F46;">${tepatWaktu} Hari</strong>
+                                        </div>
+                                        <div style="background:${terlambat > 0 ? '#FEF2F2' : '#fff'};padding:6px 8px;border-radius:8px;border:1px solid ${terlambat > 0 ? '#FCA5A5' : '#E5E7EB'};">
+                                            <div style="color:${terlambat > 0 ? '#991B1B' : '#6B7280'};">Terlambat</div>
+                                            <strong style="font-size:14px;color:${terlambat > 0 ? '#B91C1C' : '#374151'};">${terlambat} Hari</strong>
+                                        </div>
+                                        <div style="background:#F3F4F6;padding:6px 8px;border-radius:8px;border:1px solid #E5E7EB;">
+                                            <div style="color:#6B7280;">Tidak Hadir</div>
+                                            <strong style="font-size:14px;color:#4B5563;">${tidakHadir} Hari</strong>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 5 Kartu KPI Berwarna -->
+                            <div class="kpi-grid">
+                                <div class="kpi-pill" style="background:linear-gradient(135deg,#15987E,#0F7A65);color:#fff;">
+                                    <div class="lbl">RATA-RATA KPI</div>
+                                    <div class="val">${avgKpi}%</div>
+                                    <div style="font-size:9px;margin-top:2px;font-weight:700;color:#FBC14D;">${kpiGrade}</div>
+                                </div>
+                                <div class="kpi-pill" style="background:#ECFDF5;border-color:#A7F3D0;color:#065F46;">
+                                    <div class="lbl">ABSENSI</div>
+                                    <div class="val">${avgAtt}%</div>
+                                </div>
+                                <div class="kpi-pill" style="background:#EFF6FF;border-color:#BFDBFE;color:#1E40AF;">
+                                    <div class="lbl">SOP HARIAN</div>
+                                    <div class="val">${avgSop}%</div>
+                                </div>
+                                <div class="kpi-pill" style="background:#FFFBEB;border-color:#FDE68A;color:#92400E;">
+                                    <div class="lbl">OMSET</div>
+                                    <div class="val">${avgRev}%</div>
+                                </div>
+                                <div class="kpi-pill" style="background:#F5F3FF;border-color:#DDD6FE;color:#5B21B6;">
+                                    <div class="lbl">STOCK OPNAME</div>
+                                    <div class="val">${avgOpn}%</div>
+                                </div>
+                            </div>
+
+                            <!-- Rincian Pendapatan & Upah -->
+                            <div class="salary-box">
+                                <div class="card-title">Rincian Pendapatan & Upah</div>
+                                <div class="sal-row">
+                                    <span>Gaji Pokok Bulanan</span>
+                                    <strong>${formatRupiah(baseSalary)}</strong>
+                                </div>
+                                <div class="sal-row">
+                                    <span>Bonus Kinerja KPI (${avgKpi}% × Max ${formatRupiah(maxBonus)})</span>
+                                    <strong style="color:#B45309;">+ ${formatRupiah(bonusKpi)}</strong>
+                                </div>
+                                <div class="total-banner">
+                                    <div>
+                                        <div style="font-size:13px;font-weight:900;color:#78350F;">TOTAL UPAH DITERIMA</div>
+                                        <div style="font-size:10px;color:#92400E;">Gaji Pokok + Bonus Skor KPI</div>
+                                    </div>
+                                    <div style="font-size:22px;font-weight:900;color:#0F7A65;">${formatRupiah(totalTakeHome)}</div>
+                                </div>
+                            </div>
+
+                            <!-- Keterangan Keterlambatan -->
+                            ${lateSectionHtml}
+
+                            <!-- Tabel Rekap Harian Lengkap -->
+                            <div style="margin-top:18px;">
+                                <div class="card-title" style="margin-bottom:4px;">Rekapan Harian Absensi, KPI & Estimasi Upah</div>
+                                <table class="daily">
+                                    <thead>
+                                        <tr>
+                                            <th style="text-align:left;">Tanggal</th>
+                                            <th style="text-align:center;">Status Absen</th>
+                                            <th style="text-align:center;">Absen</th>
+                                            <th style="text-align:center;">SOP</th>
+                                            <th style="text-align:center;">Omset</th>
+                                            <th style="text-align:center;">Opname</th>
+                                            <th style="text-align:center;">KPI</th>
+                                            <th style="text-align:right;">Upah Harian</th>
+                                            <th style="text-align:left;">Catatan</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>${dailyRowsHtml}</tbody>
+                                </table>
+                            </div>
+
+                            <!-- Tanda Tangan -->
+                            <div class="sign-grid">
+                                <div>
+                                    <div style="color:#6B7280;">Diterima oleh,</div>
+                                    <div style="margin-top:52px;font-weight:900;text-decoration:underline;">${escapeHtml(emp.name)}</div>
+                                    <div style="font-size:11px;color:#6B7280;">${escapeHtml(emp.position)}</div>
+                                </div>
+                                <div>
+                                    <div style="color:#6B7280;">Disetujui oleh Owner,</div>
+                                    <div style="margin-top:52px;font-weight:900;text-decoration:underline;">Manajemen UGIEE! SuperTim</div>
+                                    <div style="font-size:11px;color:#6B7280;">${escapeHtml(outlet.name)}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </body>
+                </html>
+            `);
+            win.document.close();
+            win.focus();
+            setTimeout(() => win.print(), 350);
+        }
 
         // ==========================================
         // TAB OWNER 5: KELOLA AKUN KARYAWAN
@@ -6228,7 +6711,7 @@
             setMenuQty, handleAddOutletExpense, deleteOutletExpense, setRecipeCategoryFilter,
             clearRecipeSearch, handleNewRecipePhotoChange, handleOwnerAddRecipe, deleteOwnerRecipe,
             openEmployeeWaReportModal, openOwnerCombinedWaModal, closeWaReportModal, copyWaReport,
-            saveDailyWageSettings, setManualDailyWage, updateMaxBonusSetting, switchOwnerTab,
+            saveDailyWageSettings, setManualDailyWage, updateMaxBonusSetting, updateEmployeeBaseSalary, switchOwnerTab,
             renderOwnerOpnameRecap, renderOwnerSalesRecap, updateMenuPriceForOutlet,
             toggleMenuEnabledForOutlet, handleOwnerAddMenuItem, applyCurrentOutletMenuToAll,
             renderOwnerMasterMaterials, handleOwnerAddMaterial, applyCurrentOutletStockModalToAll,
@@ -6238,7 +6721,7 @@
             saveOwnerKpiSettings, handleAddSopItem, deleteSopItem,
             copyCurrentEmployeeSopToOutletPeers, copyCurrentOutletSopToAll,
             onOwnerAttFilterChange, onOwnerAttOutletFilterChange, renderOwnerAttendanceRecap,
-            renderOwnerPayrollAndCash, exportMonthlyPayrollCsv, exportDailyFinanceCsv,
+            renderOwnerPayrollAndCash, onOwnerPayrollMonthChange, printEmployeePayslip, exportMonthlyPayrollCsv, exportDailyFinanceCsv,
             exportStockOpnameCsv, exportOwnerOpnamePdf, exportOwnerSalesPdf, exportOwnerKpiSopPdf,
             renderOwnerEmployeeAccounts, handleOwnerAddEmployee, deleteEmployeeAccount
         });
