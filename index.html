@@ -1682,8 +1682,8 @@
                                     <th class="py-3 px-2 text-center">Hadir</th>
                                     <th class="py-3 px-2 text-center">Rata-rata KPI</th>
                                     <th class="py-3 px-3 text-right">Gaji Pokok (Rp)</th>
-                                    <th class="py-3 px-3 text-right">Bonus KPI</th>
-                                    <th class="py-3 px-3 text-right">Total Terima</th>
+                                    <th class="py-3 px-3 text-right">Bonus KPI (Akumulasi)</th>
+                                    <th class="py-3 px-3 text-right">Total Terima (Harian)</th>
                                     <th class="py-3 px-3 text-center">Slip Gaji</th>
                                 </tr>
                             </thead>
@@ -5740,19 +5740,38 @@
             const allDates = Object.keys(db.userRecords || {}).filter(dk => dk >= startDate && dk <= endDate);
             let daysPresent = 0;
             let kpiSum = 0;
+            let totalDailyBase = 0;
+            let totalDailyBonus = 0;
+            let totalAccumulated = 0;
+
             allDates.forEach(dk => {
                 const rec = db.userRecords?.[dk]?.[empId];
                 if (rec?.clockIn) {
                     daysPresent++;
-                    kpiSum += calculateEmployeeKpi(empId, dk).total;
+                    const w = computeEmployeeDailyWage(empId, dk);
+                    kpiSum += w.kpiScore;
+                    totalDailyBase += w.dailyBase;
+                    totalDailyBonus += w.dailyBonus;
+                    totalAccumulated += w.finalTotal;
                 }
             });
-            const avgKpi = daysPresent > 0 ? Math.round((kpiSum / daysPresent) * 10) / 10 : calculateEmployeeKpi(empId, activeDateKey).total;
+
+            const avgKpi = daysPresent > 0 ? Math.round((kpiSum / daysPresent) * 10) / 10 : 0;
             const emp = getEmployeeUser(empId);
             const baseSalary = Number(emp.baseSalary) || 2200000;
-            const maxBonus = Number(db.settings?.maxMonthlyBonus) || 500000;
-            const bonus = Math.round((avgKpi / 100) * maxBonus);
-            return { daysPresent, avgKpi, baseSalary, bonus, total: baseSalary + bonus };
+            const { workDays, dailyMaxBonus } = getDailyWageSettings();
+            const dailyBase = Math.round(baseSalary / workDays);
+
+            return {
+                daysPresent,
+                avgKpi,
+                baseSalary,
+                dailyBase,
+                dailyMaxBonus,
+                totalDailyBase,
+                bonus: totalDailyBonus,
+                total: totalAccumulated
+            };
         }
 
         function renderOwnerPayrollAndCash() {
@@ -5787,13 +5806,20 @@
                                 <div class="text-[10px] text-gray-500">${escapeHtml(getOutletObj(emp.outletId).name)}</div>
                             </td>
                             <td class="py-2.5 px-2 text-center font-bold">${s.daysPresent} Hari</td>
-                            <td class="py-2.5 px-2 text-center font-black text-brand-teal">${s.avgKpi}%</td>
+                            <td class="py-2.5 px-2 text-center">
+                                <div class="font-black text-brand-teal">${s.avgKpi}%</div>
+                                <div class="text-[10px] text-gray-400">dari ${s.daysPresent} hari hadir</div>
+                            </td>
                             <td class="py-2.5 px-3 text-right">
                                 <input type="number" inputmode="numeric" value="${s.baseSalary}" onchange="updateEmployeeBaseSalary('${emp.id}', this.value)"
                                     class="w-28 px-2 py-1 rounded-lg border border-brand-sageBorder text-right font-bold">
+                                <div class="text-[10px] text-gray-500 mt-0.5 tabular-nums">${formatRupiah(s.dailyBase)}/hr × ${s.daysPresent} = ${formatRupiah(s.totalDailyBase)}</div>
                             </td>
-                            <td class="py-2.5 px-3 text-right font-bold text-amber-700">${formatRupiah(s.bonus)}</td>
-                            <td class="py-2.5 px-3 text-right font-black text-brand-ink">${formatRupiah(s.total)}</td>
+                            <td class="py-2.5 px-3 text-right">
+                                <div class="font-bold text-amber-700 tabular-nums">${formatRupiah(s.bonus)}</div>
+                                <div class="text-[10px] text-gray-400 tabular-nums">Max ${formatRupiah(s.dailyMaxBonus)}/hr</div>
+                            </td>
+                            <td class="py-2.5 px-3 text-right font-black text-brand-ink tabular-nums">${formatRupiah(s.total)}</td>
                             <td class="py-2.5 px-3 text-center">
                                 <button type="button" onclick="printEmployeePayslip('${emp.id}')" class="px-2.5 py-1.5 rounded-xl bg-brand-teal text-white text-[11px] font-extrabold">Cetak Slip</button>
                             </td>
