@@ -6030,7 +6030,8 @@
             else if (avgKpi >= 50) { kpiLabel = 'Cukup'; kpiBadgeBg = '#FEF3C7'; kpiBadgeColor = '#92400E'; }
 
             const totalGajiPokokHarian = totalHadir * dailyBase;
-            const bonusKinerjaFinal = Math.round((avgKpi / 100) * maxMonthlyBonus);
+            const payrollSummary = getPayrollRangeSummary(emp.id, startDate, endDate);
+            const bonusKinerjaFinal = payrollSummary.bonus;
             const takeHomePay = totalGajiPokokHarian + bonusKinerjaFinal;
 
             const lateSectionHtml = lateRows.length > 0 ? `
@@ -6350,7 +6351,7 @@
                         <td style="text-align:right;font-weight:900;color:#172622;">${formatRupiah(totalGajiPokokHarian)}</td>
                     </tr>
                     <tr style="background:#FFFDF5;">
-                        <td><strong>Bonus Kinerja KPI</strong> <span style="color:#6B7280;">(${avgKpi}% × Max ${formatRupiah(maxMonthlyBonus)})</span></td>
+                        <td><strong>Bonus Kinerja KPI</strong> <span style="color:#6B7280;">(Akumulasi ${totalHadir} hari hadir • Max ${formatRupiah(dailyMaxBonus)}/hr)</span></td>
                         <td style="text-align:right;font-weight:900;color:#D97706;">+ ${formatRupiah(bonusKinerjaFinal)}</td>
                     </tr>
                     <tr class="total-row">
