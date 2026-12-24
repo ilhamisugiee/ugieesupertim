@@ -2009,6 +2009,53 @@
         </div>
     </div>
 
+    <!-- Modal Edit Absen Masuk / Pulang (Owner) -->
+    <div id="owner-edit-attendance-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-brand-sageBorder space-y-4">
+            <div class="flex items-center justify-between pb-2.5 border-b border-brand-sageBorder">
+                <div>
+                    <h3 class="text-base font-extrabold text-brand-ink flex items-center gap-2">
+                        <i data-lucide="clock" class="w-4 h-4 text-brand-teal"></i>
+                        <span id="owner-edit-att-title">Edit Absen</span>
+                    </h3>
+                    <p id="owner-edit-att-subtitle" class="text-[11px] font-bold text-gray-500 mt-0.5">-</p>
+                </div>
+                <button type="button" onclick="closeOwnerEditAttendanceModal()" class="p-1.5 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form onsubmit="handleOwnerSaveEditedAttendance(event)" class="space-y-3">
+                <input type="hidden" id="owner-edit-att-date">
+                <input type="hidden" id="owner-edit-att-emp-id">
+                <input type="hidden" id="owner-edit-att-type">
+                <div>
+                    <label class="block text-xs font-extrabold text-brand-ink mb-1">Jam Absen (WITA)</label>
+                    <input type="time" id="owner-edit-att-time"
+                        class="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-brand-sageBorder bg-brand-sageBg/40 focus:bg-white focus:border-brand-teal text-sm font-bold focus:outline-none">
+                    <p class="text-[10px] text-gray-500 mt-1">Kosongkan jam jika ingin menghapus catatan absen ini.</p>
+                </div>
+                <div id="owner-edit-att-status-wrap">
+                    <label class="block text-xs font-extrabold text-brand-ink mb-1">Status Kehadiran</label>
+                    <select id="owner-edit-att-status"
+                        class="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-brand-sageBorder bg-brand-sageBg/40 focus:bg-white focus:border-brand-teal text-sm font-bold focus:outline-none">
+                        <option value="Tepat Waktu">Tepat Waktu</option>
+                        <option value="Terlambat">Terlambat</option>
+                    </select>
+                </div>
+                <div class="flex gap-2 pt-2">
+                    <button type="button" onclick="closeOwnerEditAttendanceModal()"
+                        class="flex-1 min-h-[42px] rounded-xl border border-brand-sageBorder bg-white text-gray-600 text-xs font-extrabold hover:bg-gray-50">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="flex-1 min-h-[42px] rounded-xl bg-brand-teal text-white text-xs font-extrabold hover:opacity-95 shadow-xs">
+                        Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Modal Edit Akun Karyawan (Owner) -->
     <div id="owner-edit-employee-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-brand-sageBorder space-y-4">
@@ -5724,8 +5771,18 @@
                             <div class="font-extrabold text-brand-ink">${escapeHtml(r.emp.name)}</div>
                             <div class="text-[10px] text-gray-500">${escapeHtml(getOutletObj(r.emp.outletId).name)}</div>
                         </td>
-                        <td class="py-2.5 px-3 whitespace-nowrap">${r.rec.clockIn ? `<span class="font-black text-emerald-700">${r.rec.clockIn.time}</span> <span class="text-[10px]">(${r.rec.clockIn.status})</span>` : '<span class="text-gray-400">-</span>'}</td>
-                        <td class="py-2.5 px-3 whitespace-nowrap">${r.rec.clockOut ? `<span class="font-black text-amber-800">${r.rec.clockOut.time}</span>` : '<span class="text-gray-400">-</span>'}</td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                            <div class="flex items-center gap-1.5">
+                                ${r.rec.clockIn ? `<span><span class="font-black text-emerald-700">${r.rec.clockIn.time}</span> <span class="text-[10px]">(${r.rec.clockIn.status || 'Tepat Waktu'})</span></span>` : '<span class="text-gray-400">-</span>'}
+                                <button type="button" onclick="openOwnerEditAttendanceModal('${r.dk}', '${r.emp.id}', 'in')" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 text-[10px] font-extrabold">Edit</button>
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                            <div class="flex items-center gap-1.5">
+                                ${r.rec.clockOut ? `<span class="font-black text-amber-800">${r.rec.clockOut.time}</span>` : '<span class="text-gray-400">-</span>'}
+                                <button type="button" onclick="openOwnerEditAttendanceModal('${r.dk}', '${r.emp.id}', 'out')" class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 text-[10px] font-extrabold">Edit</button>
+                            </div>
+                        </td>
                         <td class="py-2.5 px-3">
                             <div class="flex gap-1.5">
                                 ${r.rec.clockIn?.photo ? `<button type="button" onclick="openPhotoPreviewModal('${r.rec.clockIn.photo}', 'Selfie Masuk - ${escapeHtml(r.emp.name)}')" class="px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-[10px] font-extrabold">Masuk</button>` : ''}
@@ -5735,6 +5792,93 @@
                         </td>
                     </tr>
                 `).join('');
+        }
+
+        function openOwnerEditAttendanceModal(dateKey, empId, type) {
+            const modal = document.getElementById('owner-edit-attendance-modal');
+            if (!modal) return;
+
+            const rec = db.userRecords?.[dateKey]?.[empId] || {};
+            const emp = getEmployeeUser(empId);
+            const isClockIn = type === 'in';
+
+            document.getElementById('owner-edit-att-date').value = dateKey;
+            document.getElementById('owner-edit-att-emp-id').value = empId;
+            document.getElementById('owner-edit-att-type').value = type;
+            document.getElementById('owner-edit-att-title').textContent = isClockIn ? 'Edit Absen Masuk' : 'Edit Absen Pulang';
+            document.getElementById('owner-edit-att-subtitle').textContent = `${emp?.name || empId} • ${formatDateKeyIndo(dateKey)}`;
+
+            const rawTime = isClockIn ? (rec.clockIn?.time || '') : (rec.clockOut?.time || '');
+            const timeMatch = String(rawTime).match(/(\d{1,2}):(\d{2})/);
+            document.getElementById('owner-edit-att-time').value = timeMatch
+                ? `${timeMatch[1].padStart(2, '0')}:${timeMatch[2]}`
+                : '';
+
+            const statusWrap = document.getElementById('owner-edit-att-status-wrap');
+            if (statusWrap) statusWrap.style.display = isClockIn ? 'block' : 'none';
+            if (isClockIn) {
+                const isLate = String(rec.clockIn?.status || '').toLowerCase().includes('terlambat');
+                document.getElementById('owner-edit-att-status').value = isLate ? 'Terlambat' : 'Tepat Waktu';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (window.lucide && typeof lucide.createIcons === 'function') lucide.createIcons();
+        }
+
+        function closeOwnerEditAttendanceModal() {
+            const modal = document.getElementById('owner-edit-attendance-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleOwnerSaveEditedAttendance(e) {
+            e.preventDefault();
+            const dateKey = document.getElementById('owner-edit-att-date').value;
+            const empId = document.getElementById('owner-edit-att-emp-id').value;
+            const type = document.getElementById('owner-edit-att-type').value;
+            const newTime = (document.getElementById('owner-edit-att-time').value || '').trim();
+
+            if (!db.userRecords) db.userRecords = {};
+            if (!db.userRecords[dateKey]) db.userRecords[dateKey] = {};
+            if (!db.userRecords[dateKey][empId]) db.userRecords[dateKey][empId] = {};
+
+            const rec = db.userRecords[dateKey][empId];
+
+            if (type === 'in') {
+                if (newTime) {
+                    const prevPhoto = rec.clockIn?.photo || '';
+                    rec.clockIn = {
+                        ...(rec.clockIn || {}),
+                        time: newTime,
+                        status: document.getElementById('owner-edit-att-status').value,
+                        ...(prevPhoto ? { photo: prevPhoto } : {})
+                    };
+                } else {
+                    delete rec.clockIn;
+                }
+            } else {
+                if (newTime) {
+                    const prevPhoto = rec.clockOut?.photo || '';
+                    rec.clockOut = {
+                        ...(rec.clockOut || {}),
+                        time: newTime,
+                        ...(prevPhoto ? { photo: prevPhoto } : {})
+                    };
+                } else {
+                    delete rec.clockOut;
+                }
+            }
+
+            if (typeof saveDatabase === 'function') saveDatabase();
+            if (typeof pushDatabaseToFirestore === 'function') { try { pushDatabaseToFirestore(); } catch (_) {} }
+            if (typeof renderOwnerAttendanceRecap === 'function') renderOwnerAttendanceRecap();
+            if (typeof renderOwnerPayrollAndCash === 'function') renderOwnerPayrollAndCash();
+            closeOwnerEditAttendanceModal();
+            if (typeof showToast === 'function') {
+                showToast('Data absen berhasil diperbarui!', 'success');
+            }
         }
 
         function getPayrollRangeSummary(empId, startDate, endDate) {
@@ -7170,7 +7314,7 @@
             handleOwnerSaveEditedEmployee, deleteOwnerEmployee,
             saveDailyWageSettings, setManualDailyWage, updateMaxBonusSetting, updateEmployeeBaseSalary,
             onOwnerPayrollMonthChange, onOwnerAttFilterChange, onOwnerAttOutletFilterChange,
-            renderOwnerAttendanceRecap, renderOwnerPayrollAndCash,
+            renderOwnerAttendanceRecap, openOwnerEditAttendanceModal, closeOwnerEditAttendanceModal, handleOwnerSaveEditedAttendance, renderOwnerPayrollAndCash,
             printEmployeePayslip, exportOwnerOpnamePdf, exportOwnerSalesPdf, exportOwnerSopKpiPdf,
             exportMonthlyPayrollCsv, exportDailyFinanceCsv, exportStockOpnameCsv,
             openEmployeeWaReportModal, openOwnerCombinedWaModal, closeWaReportModal, copyWaReport
