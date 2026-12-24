@@ -2201,6 +2201,49 @@
     <!-- ========================================== -->
     <!-- STICKY MOBILE BOTTOM NAVIGATION BAR        -->
     <!-- ========================================== -->
+    <!-- Modal Edit Stok Awal Lintas Outlet (Owner) -->
+ <div id="owner-edit-opname-initial-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+     <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-brand-sageBorder space-y-4">
+         <div class="flex items-center justify-between pb-2.5 border-b border-brand-sageBorder">
+             <div>
+                 <h3 class="text-base font-extrabold text-brand-ink flex items-center gap-2">
+                     <i data-lucide="pencil" class="w-4 h-4 text-brand-teal"></i>
+                     <span>Edit Stok Awal Outlet</span>
+                 </h3>
+                 <p id="edit-opname-init-subtitle" class="text-[11px] font-bold text-gray-500 mt-0.5">-</p>
+             </div>
+             <button type="button" onclick="closeOwnerEditOpnameInitialModal()" class="p-1.5 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200">
+                 <i data-lucide="x" class="w-4 h-4"></i>
+             </button>
+         </div>
+         <form onsubmit="handleOwnerSaveEditedOpnameInitial(event)" class="space-y-3">
+             <input type="hidden" id="edit-opname-init-outlet-id">
+             <input type="hidden" id="edit-opname-init-mat-id">
+             <input type="hidden" id="edit-opname-init-date-key">
+
+             <div>
+                 <label class="block text-xs font-extrabold text-brand-ink mb-1">Stok Awal Baru (Penyesuaian Selisih Fisik)</label>
+                 <input type="number" inputmode="decimal" step="any" min="0" id="edit-opname-init-value" required
+                     class="w-full min-h-[44px] px-3.5 py-2 rounded-xl border border-brand-sageBorder bg-brand-sageBg/40 focus:bg-white focus:border-brand-teal text-sm font-black text-brand-ink focus:outline-none">
+             </div>
+
+             <div class="p-3 rounded-2xl bg-brand-sageBg/70 border border-brand-sageBorder text-[11px] flex items-center justify-between">
+                 <span class="font-bold text-gray-600">Estimasi Stok Akhir Baru:</span>
+                 <span id="edit-opname-init-preview-final" class="font-black text-brand-teal tabular-nums">0</span>
+             </div>
+
+             <label class="flex items-center gap-2 text-xs font-bold text-gray-700 cursor-pointer">
+                 <input type="checkbox" id="edit-opname-init-sync-modal" class="accent-brand-teal rounded">
+                 <span>Update juga standar Stok Modal Master Bahan untuk outlet ini</span>
+             </label>
+
+             <div class="grid grid-cols-2 gap-2 pt-2">
+                 <button type="button" onclick="closeOwnerEditOpnameInitialModal()" class="min-h-[44px] rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">Batal</button>
+                 <button type="submit" class="min-h-[44px] rounded-xl bg-brand-teal text-white font-extrabold text-xs">Simpan & Sinkronkan</button>
+             </div>
+         </form>
+     </div>
+ </div>
     <nav id="mobile-bottom-nav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t-2 border-brand-sageBorder shadow-[0_-6px_24px_rgba(21,152,126,0.14)] safe-pb">
         <div class="max-w-3xl mx-auto grid grid-cols-6 gap-0.5 sm:gap-2 px-1 sm:px-3 pt-2">
             <button type="button" onclick="mobileNavJump('sec-absen-omset')" data-nav="sec-absen-omset"
@@ -5003,6 +5046,95 @@
             }
         }
 
+        function updateOpnameInitialPreview() {
+         const outletId = document.getElementById('edit-opname-init-outlet-id')?.value;
+         const matId = document.getElementById('edit-opname-init-mat-id')?.value;
+         const dateKey = document.getElementById('edit-opname-init-date-key')?.value || activeDateKey;
+         const nextInit = Math.max(0, Number(document.getElementById('edit-opname-init-value')?.value) || 0);
+         const previewEl = document.getElementById('edit-opname-init-preview-final');
+         if (!previewEl || !outletId || !matId) return;
+
+         const opname = getOrInitOutletOpname(dateKey, outletId);
+         const entry = opname.entries?.[matId] || { initial: 0, in: 0, out: 0 };
+         const mat = getMaterialsForOutlet(outletId).find(m => m.id === matId);
+         const nextFinal = Math.round((nextInit + (Number(entry.in) || 0) - (Number(entry.out) || 0)) * 100) / 100;
+         previewEl.textContent = `${nextFinal} ${mat?.unit || ''}`.trim();
+     }
+
+     window.openOwnerEditOpnameInitialModal = function (outletId, matId, dateKey = activeDateKey) {
+         const modal = document.getElementById('owner-edit-opname-initial-modal');
+         if (!modal) return;
+
+         const outlet = getOutletObj(outletId);
+         const opname = getOrInitOutletOpname(dateKey, outletId);
+         const entry = opname.entries?.[matId] || { initial: 0, in: 0, out: 0 };
+         const mat = getMaterialsForOutlet(outletId).find(m => m.id === matId);
+
+         document.getElementById('edit-opname-init-outlet-id').value = outletId;
+         document.getElementById('edit-opname-init-mat-id').value = matId;
+         document.getElementById('edit-opname-init-date-key').value = dateKey;
+         document.getElementById('edit-opname-init-subtitle').textContent =
+             `${outlet.name} • ${mat?.name || matId} • ${formatDateKeyIndo(dateKey)}`;
+
+         const valInput = document.getElementById('edit-opname-init-value');
+         valInput.value = Number(entry.initial) || 0;
+         valInput.oninput = updateOpnameInitialPreview;
+
+         const syncCb = document.getElementById('edit-opname-init-sync-modal');
+         if (syncCb) syncCb.checked = false;
+
+         updateOpnameInitialPreview();
+         modal.classList.remove('hidden');
+         modal.classList.add('flex');
+         if (window.lucide) lucide.createIcons();
+     };
+
+     window.closeOwnerEditOpnameInitialModal = function () {
+         const modal = document.getElementById('owner-edit-opname-initial-modal');
+         if (!modal) return;
+         modal.classList.add('hidden');
+         modal.classList.remove('flex');
+     };
+
+     window.handleOwnerSaveEditedOpnameInitial = function (event) {
+         event.preventDefault();
+         const outletId = document.getElementById('edit-opname-init-outlet-id').value;
+         const matId = document.getElementById('edit-opname-init-mat-id').value;
+         const dateKey = document.getElementById('edit-opname-init-date-key').value || activeDateKey;
+         const nextInit = Math.max(0, Number(document.getElementById('edit-opname-init-value').value) || 0);
+         const syncModal = !!document.getElementById('edit-opname-init-sync-modal')?.checked;
+
+         const opname = getOrInitOutletOpname(dateKey, outletId);
+         if (!opname.entries) opname.entries = {};
+         const prevEntry = opname.entries[matId] || { initial: 0, in: 0, out: 0 };
+         opname.entries[matId] = {
+             ...prevEntry,
+             initial: nextInit
+         };
+
+         if (syncModal) {
+             const matObj = db.masterMaterials.find(m => m.id === matId);
+             if (matObj) {
+                 if (!matObj.outletConfigs) matObj.outletConfigs = {};
+                 const prevCfg = getMaterialConfigForOutlet(matObj, outletId);
+                 matObj.outletConfigs[outletId] = { ...prevCfg, initialStock: nextInit };
+             }
+         }
+
+         saveDatabase();
+         if (typeof pushDatabaseToFirestore === 'function') {
+             pushDatabaseToFirestore().catch(() => {});
+         }
+
+         closeOwnerEditOpnameInitialModal();
+         renderOwnerSummaryCards();
+         renderOwnerOpnameRecap();
+         if (currentSession?.role === 'employee' && currentSession.outletId === outletId && dateKey === activeDateKey) {
+             renderEmployeeStockOpname();
+             renderEmployeeKpiHero();
+         }
+         showToast('Stok Awal diperbarui & disinkronkan real-time ke outlet!');
+     };
         function renderOwnerOpnameRecap() {
             const filterOutlet = document.getElementById('owner-opname-outlet-filter')?.value || 'ALL';
             const onlyLow = !!document.getElementById('owner-only-low-stock')?.checked;
@@ -5041,7 +5173,7 @@
                     const fin = Math.round(((Number(e.initial) || 0) + (Number(e.in) || 0) - (Number(e.out) || 0)) * 100) / 100;
                     const isLow = fin <= (Number(mat.minStock) || 0);
                     if (onlyLow && !isLow) return;
-                    rows.push({ outletName: o.name, mat, e, fin, isLow });
+                    rows.push({ outletId: o.id, outletName: o.name, mat, e, fin, isLow });
                 });
             });
 
@@ -5052,7 +5184,15 @@
                         <td class="py-2 px-3 font-bold text-gray-600 whitespace-nowrap">${escapeHtml(r.outletName)}</td>
                         <td class="py-2 px-3 font-extrabold text-brand-ink">${escapeHtml(r.mat.name)}</td>
                         <td class="py-2 px-2 text-center text-gray-500">${r.mat.unit}</td>
-                        <td class="py-2 px-2 text-right font-bold tabular-nums">${r.e.initial}</td>
+                        <td class="py-2 px-2 text-right font-bold tabular-nums whitespace-nowrap">
+    <div class="inline-flex items-center justify-end gap-1.5">
+        <span>${r.e.initial}</span>
+        <button type="button" onclick="openOwnerEditOpnameInitialModal('${r.outletId}', '${r.mat.id}', '${activeDateKey}')"
+            class="px-2 py-0.5 rounded-md bg-brand-sageLight text-brand-teal border border-brand-sageBorder hover:bg-brand-teal hover:text-white text-[10px] font-extrabold transition">
+            Edit
+        </button>
+    </div>
+</td>
                         <td class="py-2 px-2 text-right font-bold text-emerald-700 tabular-nums">${r.e.in}</td>
                         <td class="py-2 px-2 text-right font-bold text-amber-700 tabular-nums">${r.e.out}</td>
                         <td class="py-2 px-3 text-right font-black tabular-nums ${r.isLow ? 'text-red-600' : 'text-brand-teal'}">${r.fin}</td>
@@ -5069,7 +5209,13 @@
                             <span class="font-extrabold text-brand-ink">${escapeHtml(r.mat.name)}</span>
                             <span class="font-black ${r.isLow ? 'text-red-600' : 'text-brand-teal'}">${r.fin} ${r.mat.unit}</span>
                         </div>
-                        <div class="text-[10px] text-gray-500 mt-0.5">${escapeHtml(r.outletName)} • Awal ${r.e.initial} / +${r.e.in} / -${r.e.out}</div>
+                        <div class="text-[10px] text-gray-500 mt-0.5 flex items-center justify-between gap-2">
+    <span>${escapeHtml(r.outletName)} • Awal ${r.e.initial} / +${r.e.in} / -${r.e.out}</span>
+    <button type="button" onclick="openOwnerEditOpnameInitialModal('${r.outletId}', '${r.mat.id}', '${activeDateKey}')"
+        class="px-2 py-0.5 rounded-md bg-brand-sageLight text-brand-teal border border-brand-sageBorder text-[10px] font-extrabold shrink-0">
+        Edit Awal
+    </button>
+</div>
                     </div>
                 `).join('');
             }
