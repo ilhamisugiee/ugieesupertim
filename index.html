@@ -2244,6 +2244,63 @@
          </form>
      </div>
  </div>
+    <!-- Modal Edit Resep Minuman (Owner) -->
+ <div id="owner-edit-recipe-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+     <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-brand-sageBorder flex flex-col max-h-[90vh] space-y-4">
+         <div class="flex items-center justify-between pb-2.5 border-b border-brand-sageBorder">
+             <h3 class="text-base font-extrabold text-brand-ink flex items-center gap-2">
+                 <i data-lucide="pencil" class="w-4 h-4 text-brand-teal"></i>
+                 <span>Edit Resep Minuman</span>
+             </h3>
+             <button type="button" onclick="closeOwnerEditRecipeModal()" class="p-1.5 rounded-xl bg-gray-100 text-gray-600">
+                 <i data-lucide="x" class="w-4 h-4"></i>
+             </button>
+         </div>
+         <form onsubmit="handleOwnerSaveEditedRecipe(event)" class="space-y-3 overflow-y-auto pr-1">
+             <input type="hidden" id="edit-recipe-id">
+             <input type="hidden" id="edit-recipe-existing-photo">
+             <div>
+                 <label class="block text-xs font-extrabold text-brand-ink mb-1">Nama Menu Minuman</label>
+                 <input type="text" id="edit-recipe-name" required
+                     class="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-brand-sageBorder bg-brand-sageBg/40 focus:bg-white focus:border-brand-teal text-xs sm:text-sm font-bold focus:outline-none">
+             </div>
+             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                 <div class="sm:col-span-6">
+                     <label class="block text-xs font-extrabold text-brand-ink mb-1">Kategori</label>
+                     <select id="edit-recipe-cat" required
+                         class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-brand-sageBorder bg-white text-xs font-extrabold text-brand-ink focus:outline-none">
+                         <option value="18oz Signature & Boba">18oz Signature & Boba</option>
+                         <option value="14oz Matcha Series">14oz Matcha Series</option>
+                         <option value="14oz & 8oz Coffee">14oz & 8oz Coffee</option>
+                         <option value="Squeeze, Tea & Energy">Squeeze, Tea & Energy</option>
+                     </select>
+                 </div>
+                 <div class="sm:col-span-6 flex items-end gap-2">
+                     <label class="flex-1 min-h-[42px] px-3 py-2 rounded-xl border border-dashed border-brand-teal bg-brand-sageBg/40 text-xs font-extrabold text-brand-teal flex items-center justify-center gap-1.5 cursor-pointer truncate">
+                         <i data-lucide="image-plus" class="w-4 h-4 shrink-0"></i>
+                         <span id="edit-recipe-photo-label" class="truncate">Ganti Foto</span>
+                         <input type="file" id="edit-recipe-photo-input" accept="image/*" onchange="handleEditRecipePhotoChange(event)" class="hidden">
+                     </label>
+                     <img id="edit-recipe-photo-preview" src="" alt="Preview" class="w-11 h-11 rounded-xl object-cover border-2 border-brand-teal shrink-0 bg-brand-sageBg">
+                 </div>
+             </div>
+             <div>
+                 <label class="block text-xs font-extrabold text-brand-ink mb-1">Daftar Bahan Baku & Takaran (1 baris per bahan)</label>
+                 <textarea id="edit-recipe-ingredients" rows="4" required
+                     class="w-full p-3 rounded-xl border border-brand-sageBorder bg-white text-xs font-medium text-brand-ink focus:outline-none focus:border-brand-teal"></textarea>
+             </div>
+             <div>
+                 <label class="block text-xs font-extrabold text-brand-ink mb-1">Cara Meracik Minuman (1 baris per langkah)</label>
+                 <textarea id="edit-recipe-steps" rows="4" required
+                     class="w-full p-3 rounded-xl border border-brand-sageBorder bg-white text-xs font-medium text-brand-ink focus:outline-none focus:border-brand-teal"></textarea>
+             </div>
+             <div class="grid grid-cols-2 gap-2 pt-2">
+                 <button type="button" onclick="closeOwnerEditRecipeModal()" class="min-h-[44px] rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">Batal</button>
+                 <button type="submit" class="min-h-[44px] rounded-xl bg-brand-teal text-white font-extrabold text-xs">Simpan Perubahan</button>
+             </div>
+         </form>
+     </div>
+ </div>
     <nav id="mobile-bottom-nav" class="hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t-2 border-brand-sageBorder shadow-[0_-6px_24px_rgba(21,152,126,0.14)] safe-pb">
         <div class="max-w-3xl mx-auto grid grid-cols-6 gap-0.5 sm:gap-2 px-1 sm:px-3 pt-2">
             <button type="button" onclick="mobileNavJump('sec-absen-omset')" data-nav="sec-absen-omset"
@@ -5455,6 +5512,91 @@
             showToast('Resep dihapus.', 'warning');
         }
 
+        let pendingEditRecipePhotoDataUrl = null;
+
+     async function handleEditRecipePhotoChange(event) {
+         const file = event.target.files?.[0];
+         if (!file) return;
+         try {
+             pendingEditRecipePhotoDataUrl = await compressImageFile(file, 720, 0.72);
+             const prev = document.getElementById('edit-recipe-photo-preview');
+             const lbl = document.getElementById('edit-recipe-photo-label');
+             if (prev) prev.src = pendingEditRecipePhotoDataUrl;
+             if (lbl) lbl.textContent = file.name;
+         } catch (e) {
+             showToast('Gagal memproses foto resep.', 'error');
+         }
+         event.target.value = '';
+     }
+
+     window.openOwnerEditRecipeModal = function (recId) {
+         const recipe = (db.recipes || []).find(r => r.id === recId);
+         if (!recipe) return;
+
+         pendingEditRecipePhotoDataUrl = null;
+         document.getElementById('edit-recipe-id').value = recipe.id;
+         document.getElementById('edit-recipe-existing-photo').value = recipe.image || '';
+         document.getElementById('edit-recipe-name').value = recipe.name || '';
+         document.getElementById('edit-recipe-cat').value = recipe.category || '18oz Signature & Boba';
+         document.getElementById('edit-recipe-ingredients').value = (recipe.ingredients || []).join('\n');
+         document.getElementById('edit-recipe-steps').value = (recipe.steps || []).join('\n');
+
+         const lbl = document.getElementById('edit-recipe-photo-label');
+         if (lbl) lbl.textContent = 'Ganti Foto';
+         const prev = document.getElementById('edit-recipe-photo-preview');
+         if (prev) prev.src = recipe.image || 'https://placehold.co/600x360/15987E/FFFFFF?text=Resep+UGIEE';
+
+         const modal = document.getElementById('owner-edit-recipe-modal');
+         if (modal) {
+             modal.classList.remove('hidden');
+             modal.classList.add('flex');
+         }
+         if (window.lucide) lucide.createIcons();
+     };
+
+     window.closeOwnerEditRecipeModal = function () {
+         pendingEditRecipePhotoDataUrl = null;
+         const modal = document.getElementById('owner-edit-recipe-modal');
+         if (modal) {
+             modal.classList.add('hidden');
+             modal.classList.remove('flex');
+         }
+     };
+
+     window.handleOwnerSaveEditedRecipe = function (event) {
+         event.preventDefault();
+         const recId = document.getElementById('edit-recipe-id')?.value;
+         const recipe = (db.recipes || []).find(r => r.id === recId);
+         if (!recipe) return;
+
+         const name = (document.getElementById('edit-recipe-name')?.value || '').trim();
+         const category = document.getElementById('edit-recipe-cat')?.value || '18oz Signature & Boba';
+         const ingredients = (document.getElementById('edit-recipe-ingredients')?.value || '')
+             .split('\n').map(s => s.trim()).filter(Boolean);
+         const steps = (document.getElementById('edit-recipe-steps')?.value || '')
+             .split('\n').map(s => s.trim()).filter(Boolean);
+         const existingPhoto = document.getElementById('edit-recipe-existing-photo')?.value || '';
+
+         if (!name) return;
+
+         recipe.name = name;
+         recipe.category = category;
+         recipe.ingredients = ingredients;
+         recipe.steps = steps;
+         recipe.image = pendingEditRecipePhotoDataUrl || existingPhoto || `https://placehold.co/600x360/15987E/FFFFFF?text=${encodeURIComponent(name.slice(0, 20))}`;
+
+         saveDatabase();
+         if (typeof pushDatabaseToFirestore === 'function') {
+             pushDatabaseToFirestore().catch(() => {});
+         }
+
+         closeOwnerEditRecipeModal();
+         renderOwnerRecipesMaster();
+         if (currentSession?.role === 'employee') {
+             renderEmployeeRecipes();
+         }
+         showToast('Resep berhasil diperbarui & disinkronkan!');
+     };
         function renderOwnerRecipesMaster() {
             const list = Array.isArray(db.recipes) ? db.recipes : [];
             const cnt = document.getElementById('owner-recipes-total-count');
@@ -5471,7 +5613,10 @@
                                 <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-brand-sageLight text-brand-teal">${escapeHtml(r.category)}</span>
                                 <h4 class="text-sm font-black text-brand-ink mt-1">${escapeHtml(r.name)}</h4>
                             </div>
-                            <button type="button" onclick="deleteOwnerRecipe('${r.id}')" class="p-1.5 rounded-xl bg-red-50 text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="openOwnerEditRecipeModal('${r.id}')" class="px-2.5 py-1.5 rounded-xl bg-brand-sageLight text-brand-teal text-xs font-extrabold">Edit</button>
+                                <button type="button" onclick="deleteOwnerRecipe('${r.id}')" class="p-1.5 rounded-xl bg-red-50 text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div>
                         </div>
                         <div class="text-[11px] text-gray-600">${(r.ingredients || []).length} bahan • ${(r.steps || []).length} langkah</div>
                     </div>
