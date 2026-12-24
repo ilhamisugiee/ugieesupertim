@@ -1502,7 +1502,7 @@
                             </select>
                             <select id="new-emp-shift" required
                                 class="min-h-[44px] px-3.5 py-2 rounded-xl border border-brand-sageBorder bg-white text-xs sm:text-sm font-bold text-brand-ink focus:outline-none">
-                                <option value="PartTime">Shift PartTime (10:00 WITA - 15:00 WITA)</option>
+                                <option value="kampus">Shift PartTime (10:00 WITA - 15:00 WITA)</option>
                                 <option value="morning">Shift Morning (08:30 WITA - 18:00 WITA)</option>
                                 <option value="afternoon">Shift Afternoon (15:30 WITA - 23:59 WITA)</option>
                                 <option value="long">Long shift (08:30 WITA - 20:00 WITA)</option>
@@ -2058,7 +2058,7 @@
                     <label class="block text-xs font-extrabold text-brand-ink mb-1">Jadwal Shift</label>
                     <select id="edit-emp-shift" required
                         class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-brand-sageBorder bg-white text-xs sm:text-sm font-bold text-brand-ink focus:border-brand-teal focus:outline-none">
-                        <option value="PartTime">Shift PartTime (10:00 WITA - 15:00 WITA)</option>
+                        <option value="kampus">Shift PartTime (10:00 WITA - 15:00 WITA)</option>
                         <option value="morning">Shift Morning (08:30 WITA - 18:00 WITA)</option>
                         <option value="afternoon">Shift Afternoon (15:30 WITA - 23:59 WITA)</option>
                         <option value="long">Long shift (08:30 WITA - 20:00 WITA)</option>
@@ -2390,6 +2390,7 @@
         function normalizeShiftKey(rawShift) {
             if (!rawShift) return 'morning';
             if (SHIFT_CONFIGS[rawShift]) return rawShift;
+            if (rawShift === 'PartTime' || rawShift === 'parttime') return 'kampus';
             if (rawShift === 'pagi') return 'morning';
             if (rawShift === 'sore') return 'afternoon';
             return 'morning';
@@ -7002,39 +7003,76 @@
         function copyWaReport() {
             const txtEl = document.getElementById('wa-report-text');
             if (!txtEl) return;
-            txtEl.select();
-            document.execCommand('copy');
-            showToast('Teks laporan WhatsApp berhasil disalin!');
+            try {
+                txtEl.focus();
+                txtEl.select();
+                txtEl.setSelectionRange(0, 99999);
+                const ok = document.execCommand('copy');
+                if (ok) {
+                    showToast('Teks laporan WhatsApp berhasil disalin!');
+                } else {
+                    showToast('Silakan tekan lama teks lalu pilih Salin.', 'warning');
+                }
+            } catch (err) {
+                showToast('Gagal menyalin otomatis. Silakan salin manual.', 'warning');
+            }
         }
-
-        // ==========================================
-        // RENDER UTAMA APLIKASI
-        // ==========================================
-        function renderOwnerDashboard() {
-            renderOwnerSummaryCards();
-            if (activeOwnerTab === 'opname-recap') renderOwnerOpnameRecap();
-            else if (activeOwnerTab === 'sales-recap') renderOwnerSalesRecap();
-            else if (activeOwnerTab === 'master-materials') renderOwnerMasterMaterials();
-            else if (activeOwnerTab === 'recipes-master') renderOwnerRecipesMaster();
-            else if (activeOwnerTab === 'kpi-settings') renderOwnerKpiSettings();
-            else if (activeOwnerTab === 'payroll-cash') renderOwnerPayrollAndCash();
-            else if (activeOwnerTab === 'employee-accounts') renderOwnerEmployeeAccounts();
-            else if (activeOwnerTab === 'announcements') renderOwnerAnnouncementsPanel();
+        function safeCreateIcons() {
+            try {
+                if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                    window.lucide.createIcons();
+                }
+            } catch (err) {
+                console.warn('Ikon Lucide belum siap:', err);
+            }
         }
 
         function updateHeaderClock() {
             const el = document.getElementById('header-clock-sub');
             if (!el) return;
-            const now = getWitaDateObj();
-            const timeStr = `${formatShortTime(now)} WITA`;
-            if (currentSession?.role === 'employee') {
+            const timeStr = `${formatShortTime(getWitaDateObj())} WITA`;
+            if (currentSession?.role === 'owner') {
+                el.textContent = `${timeStr} • Manajemen Pusat`;
+            } else if (currentSession?.role === 'employee') {
                 const emp = getEmployeeUser(currentSession.employeeId);
                 el.textContent = `${timeStr} • ${getOutletObj(emp.outletId).name}`;
-            } else if (currentSession?.role === 'owner') {
-                el.textContent = `${timeStr} • Dashboard Owner Pusat`;
             } else {
                 el.textContent = `${timeStr} • Portal Login`;
             }
+        }
+
+        function renderOwnerDashboard() {
+            renderOwnerSummaryCards();
+            switch (activeOwnerTab) {
+                case 'opname-recap':
+                    renderOwnerOpnameRecap();
+                    break;
+                case 'sales-recap':
+                    renderOwnerSalesRecap();
+                    break;
+                case 'master-materials':
+                    renderOwnerMasterMaterials();
+                    break;
+                case 'recipes-master':
+                    renderOwnerRecipesMaster();
+                    break;
+                case 'kpi-settings':
+                    renderOwnerKpiSettings();
+                    break;
+                case 'payroll-cash':
+                    renderOwnerPayrollAndCash();
+                    break;
+                case 'employee-accounts':
+                    renderOwnerEmployeeAccounts();
+                    break;
+                case 'announcements':
+                    renderOwnerAnnouncementsPanel();
+                    break;
+                default:
+                    renderOwnerOpnameRecap();
+                    break;
+            }
+            safeCreateIcons();
         }
 
         function renderAll() {
@@ -7058,7 +7096,7 @@
                 if (ownerDash) ownerDash.classList.add('hidden');
                 if (mobNav) mobNav.classList.add('hidden');
                 if (hdrAnnBtn) hdrAnnBtn.classList.add('hidden');
-                if (window.lucide) lucide.createIcons();
+                safeCreateIcons();
                 return;
             }
 
@@ -7098,7 +7136,7 @@
                 renderEmployeeRecipes();
             }
 
-            if (window.lucide) lucide.createIcons();
+            safeCreateIcons();
         }
 
         // Expose functions to window for inline onclick/onchange handlers
