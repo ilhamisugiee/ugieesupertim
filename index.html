@@ -1182,12 +1182,15 @@
 
                 <div class="bg-white p-4 rounded-2xl border border-brand-sageBorder card-shadow flex flex-col justify-between">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="text-[11px] font-bold text-gray-500">Total Bobot KPI</span>
-                        <span class="w-7 h-7 rounded-xl bg-brand-sageBg text-brand-ink flex items-center justify-center shrink-0">
-                            <i data-lucide="percent" class="w-4 h-4"></i>
+                        <span class="text-[11px] font-bold text-gray-500">Karyawan Aktif Hari Ini</span>
+                        <span class="w-7 h-7 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                            <i data-lucide="users" class="w-4 h-4"></i>
                         </span>
                     </div>
-                    <div id="owner-card-weight" class="text-lg sm:text-2xl font-black text-brand-ink mt-2">100%</div>
+                    <div id="owner-card-active-employees-count" class="text-lg sm:text-xl font-black text-brand-teal mt-1.5">0 / 8 Aktif</div>
+                    <div id="owner-card-active-employees-list" class="mt-1.5 max-h-20 overflow-y-auto space-y-1 text-[10px] sm:text-[11px] font-bold text-gray-600 pr-0.5">
+                        <div class="text-gray-400 italic">Belum ada karyawan absen masuk</div>
+                    </div>
                 </div>
             </div>
 
@@ -2242,6 +2245,55 @@
                 </label>
                 <div class="grid grid-cols-2 gap-2 pt-2">
                     <button type="button" onclick="closeOwnerEditMaterialModal()" class="min-h-[44px] rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">Batal</button>
+                    <button type="submit" class="min-h-[44px] rounded-xl bg-brand-teal text-white font-extrabold text-xs">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit Master Menu (Owner) -->
+    <div id="owner-edit-menu-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-brand-sageBorder space-y-4">
+            <div class="flex items-center justify-between pb-2.5 border-b border-brand-sageBorder">
+                <h3 class="text-base font-extrabold text-brand-ink flex items-center gap-2">
+                    <i data-lucide="pencil" class="w-4 h-4 text-brand-teal"></i>
+                    <span>Edit Master Menu</span>
+                </h3>
+                <button type="button" onclick="closeOwnerEditMenuModal()" class="p-1.5 rounded-xl bg-gray-100 text-gray-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form onsubmit="handleOwnerSaveEditedMenu(event)" class="space-y-3">
+                <input type="hidden" id="edit-menu-id">
+                <input type="hidden" id="edit-menu-outlet-id">
+                <div>
+                    <label class="block text-xs font-extrabold text-brand-ink mb-1">Nama Menu</label>
+                    <input type="text" id="edit-menu-name" required
+                        class="w-full min-h-[42px] px-3.5 py-2 rounded-xl border border-brand-sageBorder bg-brand-sageBg/40 focus:bg-white focus:border-brand-teal text-sm font-bold focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-extrabold text-brand-ink mb-1">Kategori</label>
+                        <select id="edit-menu-cat" class="w-full min-h-[42px] px-2.5 py-2 rounded-xl border border-brand-sageBorder bg-white text-xs font-bold focus:outline-none">
+                            <option value="18oz Signature & Boba">18oz Signature & Boba</option>
+                            <option value="14oz Matcha Series">14oz Matcha Series</option>
+                            <option value="14oz & 8oz Coffee">14oz & 8oz Coffee</option>
+                            <option value="Squeeze, Tea & Energy">Squeeze, Tea & Energy</option>
+                            <option value="Topping">Topping</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-extrabold text-brand-ink mb-1">Harga Jual (Rp)</label>
+                        <input type="number" inputmode="numeric" id="edit-menu-price" required min="0" step="500"
+                            class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-brand-sageBorder bg-white text-sm font-black text-right focus:outline-none">
+                    </div>
+                </div>
+                <label class="flex items-center gap-2 text-xs font-bold text-gray-700 cursor-pointer">
+                    <input type="checkbox" id="edit-menu-all-outlets" class="accent-brand-teal rounded">
+                    <span>Terapkan perubahan harga ke semua 8 outlet</span>
+                </label>
+                <div class="grid grid-cols-2 gap-2 pt-2">
+                    <button type="button" onclick="closeOwnerEditMenuModal()" class="min-h-[44px] rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">Batal</button>
                     <button type="submit" class="min-h-[44px] rounded-xl bg-brand-teal text-white font-extrabold text-xs">Simpan Perubahan</button>
                 </div>
             </form>
@@ -5452,16 +5504,38 @@
             const revEl = document.getElementById('owner-card-total-rev');
             const lockEl = document.getElementById('owner-card-locked-outlets');
             const lowEl = document.getElementById('owner-card-low-stock');
-            const wtEl = document.getElementById('owner-card-weight');
+            const activeEmpCountEl = document.getElementById('owner-card-active-employees-count');
+            const activeEmpListEl = document.getElementById('owner-card-active-employees-list');
             if (revEl) revEl.textContent = formatRupiah(totalRev);
             if (lockEl) lockEl.textContent = `${lockedCount} / ${OUTLETS.length} Outlet`;
             if (lowEl) lowEl.textContent = `${lowCount} Item`;
-            if (wtEl) {
-                const att = Number(db.settings?.attendanceWeight) || 15;
-                const rev = Number(db.settings?.revenueWeight) || 25;
-                const opn = Number(db.settings?.opnameWeight) || 10;
-                const sop = (getSopTemplatesForOutlet(OUTLETS[0].id) || []).reduce((s, t) => s + (Number(t.weight) || 0), 0);
-                wtEl.textContent = `${Math.round(att + rev + opn + sop)}%`;
+            if (activeEmpCountEl || activeEmpListEl) {
+                const allEmps = getEmployeesList();
+                const activeEmps = allEmps.filter(emp => {
+                    const rec = db.userRecords?.[activeDateKey]?.[emp.id];
+                    return !!(rec && rec.clockIn);
+                });
+                if (activeEmpCountEl) {
+                    activeEmpCountEl.textContent = `${activeEmps.length} / ${allEmps.length} Aktif`;
+                }
+                if (activeEmpListEl) {
+                    if (activeEmps.length === 0) {
+                        activeEmpListEl.innerHTML = `<div class="text-gray-400 italic">Belum ada karyawan absen masuk</div>`;
+                    } else {
+                        activeEmpListEl.innerHTML = activeEmps.map(emp => {
+                            const rec = db.userRecords?.[activeDateKey]?.[emp.id];
+                            const outletName = (getOutletObj(emp.outletId).name || '').replace('UGIEE – ', '');
+                            const isOut = !!(rec && rec.clockOut);
+                            const badge = isOut
+                                ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 shrink-0">Pulang</span>`
+                                : `<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 shrink-0">${escapeHtml(rec?.clockIn?.time || 'Aktif')}</span>`;
+                            return `<div class="flex items-center justify-between gap-1 leading-tight">
+                                <span class="truncate text-brand-ink">${escapeHtml(emp.name)} <span class="text-gray-400 font-semibold">(${escapeHtml(outletName)})</span></span>
+                                ${badge}
+                            </div>`;
+                        }).join('');
+                    }
+                }
             }
         }
 
@@ -5710,11 +5784,19 @@
                                     ${escapeHtml(item.category)} • <span class="font-bold text-brand-teal">${ingCount > 0 ? `${ingCount} bahan POS` : 'Default cup/pipet'}</span>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <span class="font-black text-brand-teal">${formatRupiah(item.price)}</span>
+                            <div class="flex items-center gap-1 shrink-0 flex-wrap justify-end">
+                                <span class="font-black text-brand-teal mr-0.5">${formatRupiah(item.price)}</span>
                                 <button type="button" onclick="openOwnerMenuPosRecipeModal('${item.id}')"
-                                    class="px-2.5 py-1 rounded-lg bg-brand-sageLight text-brand-teal border border-brand-sageBorder hover:bg-brand-teal hover:text-white text-[10px] font-extrabold transition">
+                                    class="px-2 py-1 rounded-lg bg-brand-sageLight text-brand-teal border border-brand-sageBorder hover:bg-brand-teal hover:text-white text-[10px] font-extrabold transition">
                                     Takaran
+                                </button>
+                                <button type="button" onclick="openOwnerEditMenuModal('${item.id}', '${masterOutlet}')"
+                                    class="px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-brand-bee hover:text-brand-ink text-[10px] font-extrabold transition">
+                                    Edit
+                                </button>
+                                <button type="button" onclick="handleOwnerDeleteMenuItem('${item.id}', '${masterOutlet}')"
+                                    class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-600 hover:text-white text-[10px] font-extrabold transition">
+                                    Hapus
                                 </button>
                             </div>
                         </div>
@@ -5867,8 +5949,12 @@
                         <div class="font-extrabold text-brand-ink truncate">${idx + 1}. ${escapeHtml(m.name)}</div>
                         <div class="text-[11px] font-bold text-gray-500">Satuan: ${m.unit} • Stok Modal: ${m.initialStock} • Min: ${m.minStock}</div>
                     </div>
-                    <button type="button" onclick="openOwnerEditMaterialModal('${m.id}', '${outletId}')"
-                        class="min-h-[34px] px-3 py-1 rounded-xl bg-brand-sageLight text-brand-teal font-extrabold shrink-0">Edit</button>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="openOwnerEditMaterialModal('${m.id}', '${outletId}')"
+                            class="min-h-[34px] px-3 py-1 rounded-xl bg-brand-sageLight text-brand-teal border border-brand-sageBorder hover:bg-brand-teal hover:text-white font-extrabold transition">Edit</button>
+                        <button type="button" onclick="handleOwnerDeleteMaterial('${m.id}', '${outletId}')"
+                            class="min-h-[34px] px-3 py-1 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-600 hover:text-white font-extrabold transition">Hapus</button>
+                    </div>
                 </div>
             `).join('');
         }
@@ -5909,6 +5995,111 @@
             renderOwnerMasterMaterials();
             showToast('Bahan baku berhasil diperbarui!');
         }
+
+        window.handleOwnerDeleteMaterial = function (matId, outletId) {
+            if (!currentSession || currentSession.role !== 'owner') {
+                showToast('Hanya akun Owner yang dapat menghapus bahan baku.', 'warning');
+                return;
+            }
+            const mat = db.masterMaterials.find(m => m.id === matId);
+            if (!mat) return;
+            openConfirmModal({
+                title: 'Hapus Bahan Baku?',
+                message: `Hapus "${mat.name}" dari Master Bahan Baku?`,
+                confirmText: 'Ya, Hapus',
+                onConfirm: () => {
+                    db.masterMaterials = db.masterMaterials.filter(m => m.id !== matId);
+                    saveDatabase();
+                    if (typeof pushDatabaseToFirestore === 'function') {
+                        pushDatabaseToFirestore().catch(() => {});
+                    }
+                    renderOwnerMasterMaterials();
+                    if (typeof renderOwnerOpnameRecap === 'function') renderOwnerOpnameRecap();
+                    if (typeof renderOwnerSummaryCards === 'function') renderOwnerSummaryCards();
+                    showToast(`Bahan baku "${mat.name}" berhasil dihapus!`, 'warning');
+                }
+            });
+        };
+
+        window.openOwnerEditMenuModal = function (menuId, outletId) {
+            const item = db.menuItems.find(m => m.id === menuId);
+            if (!item) return;
+            const cfg = getMenuConfigForOutlet(item, outletId);
+            document.getElementById('edit-menu-id').value = menuId;
+            document.getElementById('edit-menu-outlet-id').value = outletId;
+            document.getElementById('edit-menu-name').value = item.name || '';
+            document.getElementById('edit-menu-cat').value = item.category || '18oz Signature & Boba';
+            document.getElementById('edit-menu-price').value = cfg.price;
+            const allCb = document.getElementById('edit-menu-all-outlets');
+            if (allCb) allCb.checked = false;
+            const modal = document.getElementById('owner-edit-menu-modal');
+            if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.closeOwnerEditMenuModal = function () {
+            const modal = document.getElementById('owner-edit-menu-modal');
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+        };
+
+        window.handleOwnerSaveEditedMenu = function (event) {
+            event.preventDefault();
+            const menuId = document.getElementById('edit-menu-id').value;
+            const outletId = document.getElementById('edit-menu-outlet-id').value;
+            const item = db.menuItems.find(m => m.id === menuId);
+            if (!item) return;
+            const newName = (document.getElementById('edit-menu-name').value || '').trim();
+            const newCat = document.getElementById('edit-menu-cat').value;
+            const newPrice = Math.max(0, Number(document.getElementById('edit-menu-price').value) || 0);
+            const applyAll = !!document.getElementById('edit-menu-all-outlets')?.checked;
+            if (!newName) return;
+
+            item.name = newName;
+            item.category = newCat;
+            if (!item.outletConfigs) item.outletConfigs = {};
+            if (applyAll) {
+                item.price = newPrice;
+                OUTLETS.forEach(o => {
+                    const prev = item.outletConfigs[o.id];
+                    item.outletConfigs[o.id] = { enabled: prev ? prev.enabled !== false : true, price: newPrice };
+                });
+            } else {
+                const prev = item.outletConfigs[outletId];
+                item.outletConfigs[outletId] = { enabled: prev ? prev.enabled !== false : true, price: newPrice };
+            }
+            saveDatabase();
+            if (typeof pushDatabaseToFirestore === 'function') {
+                pushDatabaseToFirestore().catch(() => {});
+            }
+            closeOwnerEditMenuModal();
+            renderOwnerSalesRecap();
+            if (typeof renderOwnerSummaryCards === 'function') renderOwnerSummaryCards();
+            showToast(`Menu "${newName}" berhasil diperbarui!`);
+        };
+
+        window.handleOwnerDeleteMenuItem = function (menuId, outletId) {
+            if (!currentSession || currentSession.role !== 'owner') {
+                showToast('Hanya akun Owner yang dapat menghapus menu.', 'warning');
+                return;
+            }
+            const item = db.menuItems.find(m => m.id === menuId);
+            if (!item) return;
+            openConfirmModal({
+                title: 'Hapus Menu?',
+                message: `Hapus "${item.name}" dari Master Menu?`,
+                confirmText: 'Ya, Hapus',
+                onConfirm: () => {
+                    db.menuItems = db.menuItems.filter(m => m.id !== menuId);
+                    saveDatabase();
+                    if (typeof pushDatabaseToFirestore === 'function') {
+                        pushDatabaseToFirestore().catch(() => {});
+                    }
+                    renderOwnerSalesRecap();
+                    if (typeof renderOwnerSummaryCards === 'function') renderOwnerSummaryCards();
+                    showToast(`Menu "${item.name}" berhasil dihapus!`, 'warning');
+                }
+            });
+        };
 
         function handleOwnerAddMaterial(event) {
             event.preventDefault();
@@ -9300,16 +9491,14 @@
                 return;
             }
 
-            const q = isOwner
-                ? query(collection(db, "delivery_orders"), where("outletId", "in", ALLOWED_DELIVERY_OUTLETS))
-                : query(collection(db, "delivery_orders"), where("outletId", "==", empOutletId));
+            const q = collection(db, "delivery_orders");
 
             unsubscribeDeliveryOrders = onSnapshot(q, (snapshot) => {
                 let hasNewOrder = false;
                 snapshot.docChanges().forEach((change) => {
                     const data = change.doc.data() || {};
                     const orderId = change.doc.id;
-                    const outletId = normalizeDeliveryOutletId(data.outletId);
+                    const outletId = normalizeDeliveryOutletId(data.outletId || data.outletName || data.outlet || data.cabang || "");
 
                     if (!isAllowedDeliveryOutlet(outletId) || (!isOwner && outletId !== empOutletId)) {
                         deliveryOrdersCache.delete(orderId);
