@@ -804,11 +804,11 @@
                                     </button>
                                     <button type="button" data-pm="GrabFood" onclick="setPosPaymentMethod('GrabFood')"
                                         class="pos-pm-btn min-h-[36px] px-2 py-1.5 rounded-xl text-[11px] font-extrabold border transition bg-white text-gray-700 border-brand-sageBorder">
-                                        🛵 Ugieedelivery
+                                        🛵 GrabFood
                                     </button>
                                     <button type="button" data-pm="ShopeeFood" onclick="setPosPaymentMethod('ShopeeFood')"
                                         class="pos-pm-btn min-h-[36px] px-2 py-1.5 rounded-xl text-[11px] font-extrabold border transition bg-white text-gray-700 border-brand-sageBorder">
-                                        🧡 Shopee/Grab
+                                        🧡 ShopeeFood
                                     </button>
                                 </div>
                             </div>
@@ -8988,11 +8988,7 @@
             const out = [];
 
             out.push('UGIEE! SIGNATURE');
-  if (trx.outletName) out.push(centerText58(String(trx.outletName), W));
-  out.push(centerText58('Segarnya setiap hari', W));
-  out.push(centerText58('Boba|Matcha|Kopi|Tea', W));
-  out.push(centerText58('Order: ugieedelivery.my.id', W));
-  out.push(centerText58('Mitra: mitraugiee.my.id', W));
+            if (trx.outletName) out.push(String(trx.outletName).slice(0, W));
             out.push(line);
             out.push(formatRow58('No', trx.invoiceNo || '-', W));
             out.push(formatRow58('Tgl', trx.dateTime || '-', W));
@@ -9013,14 +9009,13 @@
                 out.push(formatRow58('TUNAI', formatRpPlain(trx.cashReceived), W));
                 out.push(formatRow58('KEMBALI', formatRpPlain(trx.change), W));
             }
-out.push(line);
-  out.push(centerText58('Terima kasih sudah mampir!', W));
-  out.push(centerText58('Simpan struk ini untuk bukti', W));
-  out.push(centerText58('IG/TikTok: @ugieesignature.id', W));
-  out.push(centerText58('Review: g.page/r/CeNMG-zwiAA2EBM', W));
-  out.push(centerText58('Sampai jumpa kembali!', W));
-  out.push('');
-  out.push('');
+            out.push(line);
+            out.push('Terima kasih sudah berbelanja!');
+            out.push('IG: @ugiee.signature');
+            out.push('');
+            out.push('');
+            out.push('');
+
             return out.join('\n');
         }
 
