@@ -9211,24 +9211,48 @@
                 return;
             }
 
-            container.innerHTML = filtered.map((o) => `
-                <div class="p-3.5 rounded-2xl border border-brand-sageBorder bg-white space-y-2 shadow-sm">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
+            container.innerHTML = filtered.map((o) => {
+                const items = Array.isArray(o.items) ? o.items : [];
+                const itemsHtml = items.length
+                    ? `<ul class="space-y-1 border-t border-brand-sageBorder/60 pt-2">
+                        ${items.map((it) => `
+                            <li class="flex justify-between gap-2 text-[11px] text-brand-ink">
+                                <span>${safeEscapeHtml(it.qty || 1)}x ${safeEscapeHtml(it.name || "Item")}${it.note ? ` <em class="text-gray-400">(${safeEscapeHtml(it.note)})</em>` : ""}</span>
+                                <span class="font-bold">${safeFormatRupiah((it.price || 0) * (it.qty || 1))}</span>
+                            </li>
+                        `).join("")}
+                      </ul>`
+                    : "";
+                const totalAmount = o.totalAmount ?? o.total ?? 0;
+                const currentStatus = String(o.status || "MENUNGGU_KONFIRMASI").trim();
+
+                return `
+                <div class="p-3.5 rounded-2xl border border-brand-sageBorder bg-white space-y-2.5 shadow-sm" data-order-id="${safeEscapeHtml(o.id)}">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
                         <div>
                             <div class="text-xs font-black text-brand-ink">#${safeEscapeHtml(o.orderCode || o.id)} • ${safeEscapeHtml(o.outletName || o.outletId)}</div>
-                            <div class="text-[11px] text-gray-600">${safeEscapeHtml(o.customerName || "Pelanggan")} • <strong>${safeFormatRupiah(o.total || 0)}</strong></div>
-                            ${o.address ? `<div class="text-[11px] text-gray-500">${safeEscapeHtml(o.address)}</div>` : ""}
+                            <div class="text-[11px] text-gray-600">
+                                ${safeEscapeHtml(o.customerName || "Pelanggan")}${o.customerPhone ? ` • ${safeEscapeHtml(o.customerPhone)}` : ""}
+                                ${o.paymentMethod ? ` • <span class="uppercase font-semibold">${safeEscapeHtml(o.paymentMethod)}</span>` : ""}
+                            </div>
+                            ${o.address ? `<div class="text-[11px] text-gray-500 mt-0.5">${safeEscapeHtml(o.address)}</div>` : ""}
+                            ${o.notes ? `<div class="text-[11px] text-amber-700 mt-0.5">Catatan: ${safeEscapeHtml(o.notes)}</div>` : ""}
                         </div>
-                        <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-brand-beeLight text-amber-900 border border-brand-bee/40">
-                            ${safeEscapeHtml(o.status || "MENUNGGU_KONFIRMASI")}
-                        </span>
+                        <div class="text-right space-y-1">
+                            <span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-black bg-brand-beeLight text-amber-900 border border-brand-bee/40">
+                                ${safeEscapeHtml(currentStatus.replaceAll("_", " "))}
+                            </span>
+                            <div class="text-xs font-black text-brand-teal">${safeFormatRupiah(totalAmount)}</div>
+                            ${o.deliveryFee ? `<div class="text-[10px] text-gray-400">Ongkir ${safeFormatRupiah(o.deliveryFee)}</div>` : ""}
+                        </div>
                     </div>
-                    <div class="flex flex-wrap gap-1.5">
+                    ${itemsHtml}
+                    <div class="flex flex-wrap gap-1.5 pt-1">
                         ${DELIVERY_STAGES.map((st) => `
                             <button type="button"
-                                onclick="window.__onUpdateDeliveryStage?.('${safeEscapeHtml(o.id)}', '${st}')"
+                                onclick="window.updateDeliveryOrderStage?.('${safeEscapeHtml(o.id)}', '${st}')"
                                 class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold border transition ${
-                                    o.status === st
+                                    currentStatus === st
                                         ? "bg-brand-teal text-white border-brand-teal"
                                         : "bg-brand-sageBg text-brand-ink border-brand-sageBorder hover:bg-brand-sageBorder/40"
                                 }">
@@ -9236,8 +9260,19 @@
                             </button>
                         `).join("")}
                     </div>
-                </div>
-            `).join("");
+                </div>`;
+            }).join("");
+        }
+
+        function normalizeDeliveryOutletId(raw) {
+            const val = String(raw || "").trim().toLowerCase();
+            if (val === "ugiee_antang_raya" || val === "antang_raya" || val.includes("antang")) {
+                return "ugiee_antang_raya";
+            }
+            if (val === "ugiee_kampus_unimerz" || val === "unimerz" || val.includes("unimerz")) {
+                return "ugiee_kampus_unimerz";
+            }
+            return String(raw || "").trim();
         }
 
         function startDeliveryOrdersSync(db, session) {
@@ -9253,7 +9288,7 @@
             }
 
             const isOwner = session.role === "owner";
-            const empOutletId = isOwner ? "OWNER_ALL" : String(session.outletId || "").trim();
+            const empOutletId = isOwner ? "OWNER_ALL" : normalizeDeliveryOutletId(session.outletId);
             if (!isOwner && !isAllowedDeliveryOutlet(empOutletId)) {
                 renderDeliveryQueue([], empOutletId);
                 return;
@@ -9268,7 +9303,7 @@
                 snapshot.docChanges().forEach((change) => {
                     const data = change.doc.data() || {};
                     const orderId = change.doc.id;
-                    const outletId = String(data.outletId || "").trim();
+                    const outletId = normalizeDeliveryOutletId(data.outletId);
 
                     if (!isAllowedDeliveryOutlet(outletId) || (!isOwner && outletId !== empOutletId)) {
                         deliveryOrdersCache.delete(orderId);
@@ -9279,16 +9314,22 @@
                         return;
                     }
                     const prev = deliveryOrdersCache.get(orderId);
-                    if (change.type === "added" && !prev && data.status === "MENUNGGU_KONFIRMASI") {
+                    const statusUpper = String(data.status || "").toUpperCase();
+                    if (change.type === "added" && !prev && (statusUpper === "MENUNGGU_KONFIRMASI" || statusUpper === "PENDING" || statusUpper === "PENDING_PAYMENT")) {
                         hasNewOrder = true;
                     }
                     deliveryOrdersCache.set(orderId, { id: orderId, ...data, outletId });
                 });
 
                 const list = Array.from(deliveryOrdersCache.values()).sort((a, b) => {
-                    const ta = a.createdAt?.toMillis?.() ?? new Date(a.createdAt || 0).getTime() ?? 0;
-                    const tb = b.createdAt?.toMillis?.() ?? new Date(b.createdAt || 0).getTime() ?? 0;
-                    return tb - ta;
+                    const toMs = (val) => {
+                        if (!val) return 0;
+                        if (typeof val.toMillis === "function") return val.toMillis();
+                        if (typeof val.seconds === "number") return val.seconds * 1000;
+                        const parsed = new Date(val).getTime();
+                        return Number.isNaN(parsed) ? 0 : parsed;
+                    };
+                    return toMs(b.createdAt || b.timestamp) - toMs(a.createdAt || a.timestamp);
                 });
 
                 if (hasNewOrder && typeof window.playNotificationBellSound === "function") {
@@ -9296,11 +9337,17 @@
                 }
                 renderDeliveryQueue(list, empOutletId);
             }, (err) => {
-                console.warn("Delivery sync error:", err);
+                console.error("[SuperTim] Delivery sync error:", err);
+                lastSyncedOutletKey = "";
+                const container = document.getElementById("delivery-orders-queue");
+                if (container) {
+                    const code = err?.code || "sync-error";
+                    container.innerHTML = `<div class="p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-xs font-bold text-rose-700">Gagal sinkronisasi delivery (${code}): ${err?.message || "Periksa Firestore Rules / koneksi."}</div>`;
+                }
             });
         }
 
-        window.__onUpdateDeliveryStage = async (orderId, nextStage) => {
+        async function updateDeliveryOrderStage(orderId, nextStage) {
             try {
                 if (!DELIVERY_STAGES.includes(nextStage)) throw new Error("Status delivery tidak valid.");
                 const db = window.fbDb;
@@ -9311,17 +9358,32 @@
                 if (!isAllowedDeliveryOutlet(targetOutlet)) {
                     throw new Error("Outlet ini tidak termasuk dalam sinkronisasi delivery.");
                 }
+                const prevLogs = Array.isArray(cached?.stageLogs) ? cached.stageLogs : [];
+                const actor = {
+                    employeeId: session?.employeeId || session?.id || null,
+                    name: session?.name || session?.employeeName || "Karyawan",
+                    role: session?.role || "employee"
+                };
+                const nextLogs = [
+                    ...prevLogs,
+                    { stage: nextStage, atIso: new Date().toISOString(), by: actor }
+                ];
                 await updateDoc(doc(db, "delivery_orders", orderId), {
                     status: nextStage,
                     updatedAt: serverTimestamp(),
-                    updatedByEmployeeId: session?.employeeId || null,
-                    updatedByName: session?.name || null
+                    updatedBy: actor,
+                    updatedByEmployeeId: actor.employeeId,
+                    updatedByName: actor.name,
+                    stageLogs: nextLogs
                 });
             } catch (err) {
                 alert(err?.message || "Gagal memperbarui status delivery.");
             }
-        };
+        }
 
+        window.__onUpdateDeliveryStage = updateDeliveryOrderStage;
+        window.updateDeliveryOrderStage = updateDeliveryOrderStage;
+        window.renderDeliveryOrdersQueue = renderDeliveryQueue;
         window.startDeliveryOrdersSync = startDeliveryOrdersSync;
         window.renderDeliveryQueue = renderDeliveryQueue;
 
