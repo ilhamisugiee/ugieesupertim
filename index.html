@@ -869,6 +869,23 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Data Struk Penjualan (Akun Karyawan) -->
+                <div class="pt-4 border-t border-brand-sageBorder/70 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h4 class="text-sm sm:text-base font-extrabold text-brand-ink flex items-center gap-2">
+                                <i data-lucide="receipt" class="w-4 h-4 text-brand-teal"></i>
+                                <span>Data Struk Penjualan</span>
+                            </h4>
+                            <p class="text-[11px] text-gray-500">Daftar transaksi POS outlet pada tanggal aktif. Lihat detail atau cetak ulang struk 58mm.</p>
+                        </div>
+                        <span id="emp-pos-receipts-count" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-brand-sageLight text-brand-teal">0 Struk</span>
+                    </div>
+                    <div id="emp-pos-receipts-list" class="space-y-2 max-h-[360px] overflow-y-auto pr-1">
+                        <!-- Rendered via JS -->
+                    </div>
+                </div>
             </section>
 
             <section id="sec-outlet-sales" class="hidden scroll-mt-28 bg-white rounded-3xl p-4 sm:p-6 border-2 border-brand-bee/50 card-shadow space-y-4">
@@ -884,7 +901,7 @@
                             </span>
                         </div>
                         <p class="text-xs text-gray-500 mt-1">
-                            Isi jumlah cup/topping terjual. Total rupiah otomatis masuk ke <strong class="text-brand-teal">Realisasi Omset Hari Ini (Rp)</strong>.
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold text-[10px] mr-1">🔒 Terkunci (Otomatis POS)</span> Diisi otomatis dari transaksi POS Kasir & masuk ke <strong class="text-brand-teal">Realisasi Omset Hari Ini (Rp)</strong>.
                         </p>
                     </div>
 
@@ -1324,6 +1341,36 @@
                         </div>
                         <div id="owner-sales-recap-list" class="space-y-2 max-h-[460px] overflow-y-auto pr-1">
                             <!-- Rendered via JS -->
+                        </div>
+
+                        <!-- Data Struk Penjualan (Akun Owner) -->
+                        <div class="pt-4 border-t border-brand-sageBorder/70 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h4 class="text-sm sm:text-base font-extrabold text-brand-ink flex items-center gap-2">
+                                        <i data-lucide="receipt" class="w-4 h-4 text-brand-teal"></i>
+                                        <span>Data Struk Penjualan</span>
+                                    </h4>
+                                    <p class="text-[11px] text-gray-500">Riwayat struk transaksi POS. Tombol Hapus hanya tampil &amp; aktif untuk akun Owner.</p>
+                                </div>
+                                <span id="owner-sales-receipts-count" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-brand-sageLight text-brand-teal">0 Struk</span>
+                            </div>
+                            <div class="overflow-x-auto max-h-[380px] overflow-y-auto border border-brand-sageBorder/70 rounded-2xl">
+                                <table class="w-full text-left border-collapse text-xs">
+                                    <thead class="sticky top-0 z-10 bg-brand-sageBg text-[10px] font-extrabold uppercase tracking-wider text-gray-600 border-b border-brand-sageBorder">
+                                        <tr>
+                                            <th class="py-2.5 px-3">Struk &amp; Waktu</th>
+                                            <th class="py-2.5 px-3">Outlet / Kasir</th>
+                                            <th class="py-2.5 px-2">Metode</th>
+                                            <th class="py-2.5 px-3 text-right">Total</th>
+                                            <th class="py-2.5 px-3 text-center">Aksi</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="owner-sales-receipts-tbody" class="divide-y divide-brand-sageBorder/60 bg-white">
+                                        <!-- Rendered via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
                         </div>
                     </div>
 
@@ -4864,6 +4911,10 @@
                 showToast('Stock Opname sudah dikunci. Buka kunci untuk revisi.', 'warning');
                 return;
             }
+            if (field === 'out') {
+                showToast('Stok Keluar (-) dikunci karena terisi otomatis dari penjualan POS.', 'warning');
+                return;
+            }
             if (!opname.entries[matId]) opname.entries[matId] = { initial: 0, in: 0, out: 0 };
             opname.entries[matId][field] = Math.max(0, Number(rawVal) || 0);
             saveDatabase();
@@ -4993,10 +5044,10 @@
                                         class="w-full mt-1 min-h-[40px] px-3 rounded-xl border border-emerald-200 bg-emerald-50/50 text-sm font-black text-center">
                                 </label>
                                 <label class="block">
-                                    <span class="text-[10px] font-extrabold text-amber-700">Stok Keluar (-)</span>
-                                    <input type="number" inputmode="decimal" min="0" value="${e.out || 0}" ${isDisabled ? 'disabled' : ''}
-                                        onchange="updateOpnameValue('${mat.id}', 'out', this.value)"
-                                        class="w-full mt-1 min-h-[40px] px-3 rounded-xl border border-amber-200 bg-amber-50/50 text-sm font-black text-center">
+                                    <span class="text-[10px] font-extrabold text-amber-700 flex items-center gap-1">Stok Keluar (-) <span class="text-[9px] text-gray-500 font-bold">🔒 Auto POS</span></span>
+                                    <input type="number" inputmode="decimal" min="0" value="${e.out || 0}" disabled readonly
+                                        title="Dikunci: terisi otomatis dari penjualan POS"
+                                        class="w-full mt-1 min-h-[40px] px-3 rounded-xl border border-gray-200 bg-gray-100 text-gray-500 text-sm font-black text-center cursor-not-allowed opacity-80">
                                 </label>
                             </div>
                         </div>
@@ -5022,10 +5073,10 @@
                                     onchange="updateOpnameValue('${mat.id}', 'in', this.value)"
                                     class="w-24 mx-auto block min-h-[36px] px-2 rounded-lg border border-emerald-200 bg-white text-center font-black text-emerald-700">
                             </td>
-                            <td class="py-2 px-2 bg-amber-50/40">
-                                <input type="number" inputmode="decimal" min="0" value="${e.out || 0}" ${isDisabled ? 'disabled' : ''}
-                                    onchange="updateOpnameValue('${mat.id}', 'out', this.value)"
-                                    class="w-24 mx-auto block min-h-[36px] px-2 rounded-lg border border-amber-200 bg-white text-center font-black text-amber-700">
+                            <td class="py-2 px-2 bg-gray-50">
+                                <input type="number" inputmode="decimal" min="0" value="${e.out || 0}" disabled readonly
+                                    title="Dikunci: terisi otomatis dari penjualan POS"
+                                    class="w-24 mx-auto block min-h-[36px] px-2 rounded-lg border border-gray-200 bg-gray-100 text-center font-black text-gray-500 cursor-not-allowed opacity-80">
                             </td>
                             <td class="py-2.5 px-3 text-right font-black tabular-nums ${isLow ? 'text-red-600' : 'text-brand-teal'}">${fin} ${mat.unit}</td>
                         </tr>
@@ -5056,6 +5107,8 @@
 
         function adjustMenuSaleQty(menuId, delta) {
             if (!currentSession || currentSession.role !== 'employee') return;
+            showToast('Data Penjualan Outlet dikunci karena terisi otomatis dari penjualan POS.', 'warning');
+            return;
             const emp = getEmployeeUser(currentSession.employeeId);
             const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
             if (lockState.locked) {
@@ -5077,6 +5130,8 @@
 
         function setMenuSaleQty(menuId, rawVal) {
             if (!currentSession || currentSession.role !== 'employee') return;
+            showToast('Data Penjualan Outlet dikunci karena terisi otomatis dari penjualan POS.', 'warning');
+            return;
             const emp = getEmployeeUser(currentSession.employeeId);
             const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
             if (lockState.locked) return;
@@ -5136,13 +5191,13 @@
                             <div class="text-[11px] font-bold text-gray-500">${formatRupiah(item.price)} ${qty > 0 ? `• <span class="text-brand-teal font-extrabold">${formatRupiah(sub)}</span>` : ''}</div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
-                            <button type="button" onclick="adjustMenuSaleQty('${item.id}', -1)" ${lockState.locked ? 'disabled' : ''}
-                                class="w-9 h-9 rounded-xl bg-gray-100 active:bg-gray-200 font-black text-brand-ink disabled:opacity-40">-</button>
-                            <input type="number" inputmode="numeric" min="0" value="${qty}" ${lockState.locked ? 'disabled' : ''}
-                                onchange="setMenuSaleQty('${item.id}', this.value)"
-                                class="w-12 h-9 rounded-xl border border-brand-sageBorder text-center text-sm font-black bg-white">
-                            <button type="button" onclick="adjustMenuSaleQty('${item.id}', 1)" ${lockState.locked ? 'disabled' : ''}
-                                class="w-9 h-9 rounded-xl bg-brand-teal active:bg-brand-tealDark text-white font-black disabled:opacity-40">+</button>
+                            <button type="button" disabled title="Dikunci: terisi otomatis dari penjualan POS"
+                                class="w-9 h-9 rounded-xl bg-gray-100 font-black text-gray-400 opacity-40 cursor-not-allowed">-</button>
+                            <input type="number" inputmode="numeric" min="0" value="${qty}" disabled readonly
+                                title="Dikunci: terisi otomatis dari penjualan POS"
+                                class="w-12 h-9 rounded-xl border border-gray-200 text-center text-sm font-black bg-gray-100 text-gray-600 cursor-not-allowed opacity-80">
+                            <button type="button" disabled title="Dikunci: terisi otomatis dari penjualan POS"
+                                class="w-9 h-9 rounded-xl bg-gray-300 text-white font-black opacity-40 cursor-not-allowed">+</button>
                         </div>
                     </div>
                 `;
@@ -5655,7 +5710,7 @@
         }
 
 
-        function handleOwnerDeleteSoldMenu(menuName) {
+        window.handleOwnerDeleteSoldMenu = function (menuName) {
             if (!currentSession || currentSession.role !== 'owner') {
                 showToast('Akses ditolak: hanya akun Owner yang dapat menghapus menu terjual.', 'warning');
                 return;
@@ -5698,7 +5753,7 @@
             }
 
             const getMatLabel = (matId) => {
-                const mat = (db.materials || []).find(m => m.id === matId);
+                const mat = (db.masterMaterials || []).find(m => m.id === matId);
                 return mat ? `${mat.name} (${mat.unit || ''})`.trim() : matId;
             };
 
@@ -5729,6 +5784,17 @@
                     }
                     const currentOut = Number(opname.entries[ing.matId].out) || 0;
                     opname.entries[ing.matId].out = Math.max(0, Math.round((currentOut - restoreQty) * 100) / 100);
+                });
+                opname.lastUpdated = new Date().toISOString();
+            });
+
+            // Sinkronisasi revenueAchieved karyawan pada outlet yang terdampak
+            const impactedOutlets = [...new Set(matchedRecords.map(r => r.outlet.id))];
+            impactedOutlets.forEach(oid => {
+                const syncedRev = getOutletSalesTotals(activeDateKey, oid).totalRevenue;
+                (db.employees || []).filter(e => e.outletId === oid).forEach(e => {
+                    const rec = getUserRecord(activeDateKey, e.id);
+                    if (rec && rec.autoSyncSales !== false) rec.revenueAchieved = syncedRev;
                 });
             });
 
@@ -7245,6 +7311,31 @@
     <script>
         window.onload = function () { window.print(); };
     <\/script>
+    <!-- Modal Detail Struk Penjualan -->
+    <div id="receipt-detail-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-[70] hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-brand-sageBorder flex flex-col max-h-[88vh] space-y-4">
+            <div class="flex items-center justify-between pb-2.5 border-b border-brand-sageBorder">
+                <h3 class="text-base font-extrabold text-brand-ink flex items-center gap-2">
+                    <i data-lucide="receipt" class="w-5 h-5 text-brand-teal"></i>
+                    <span>Detail Struk Penjualan</span>
+                </h3>
+                <button type="button" onclick="closeReceiptDetailModal()" class="p-1.5 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="receipt-detail-content" class="flex-1 overflow-y-auto space-y-3 text-xs">
+                <!-- Rendered via JS -->
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-brand-sageBorder">
+                <button type="button" onclick="closeReceiptDetailModal()" class="min-h-[44px] rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">Tutup</button>
+                <button type="button" id="btn-receipt-modal-reprint" class="min-h-[44px] rounded-xl bg-brand-teal text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>Cetak Ulang (58mm)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
 </body>
 </html>`);
         }
@@ -8046,16 +8137,7 @@
                 const qty = Math.max(0, Number(rawQty) || 0);
                 const menuObj = menuMap[menuId];
                 if (!menuObj || qty <= 0) return;
-
-                sales.entries[menuId] = (Number(sales.entries[menuId]) || 0) + qty;
                 trxTotalRp += qty * (Number(menuObj.price) || 0);
-
-                const recipe = getDefaultIngredientsForMenu(menuObj);
-                recipe.forEach(ing => {
-                    const cutQty = Math.round((qty * (Number(ing.qty) || 0)) * 100) / 100;
-                    if (!opname.entries[ing.matId]) opname.entries[ing.matId] = { initial: 0, in: 0, out: 0 };
-                    opname.entries[ing.matId].out = Math.round(((Number(opname.entries[ing.matId].out) || 0) + cutQty) * 100) / 100;
-                });
             });
 
             let cashReceived = trxTotalRp;
@@ -8070,11 +8152,27 @@
                 cashChange = Math.max(0, cashReceived - trxTotalRp);
             }
 
+            itemsInCart.forEach(([menuId, rawQty]) => {
+                const qty = Math.max(0, Number(rawQty) || 0);
+                const menuObj = menuMap[menuId];
+                if (!menuObj || qty <= 0) return;
+
+                sales.entries[menuId] = (Number(sales.entries[menuId]) || 0) + qty;
+
+                const recipe = getDefaultIngredientsForMenu(menuObj);
+                recipe.forEach(ing => {
+                    const cutQty = Math.round((qty * (Number(ing.qty) || 0)) * 100) / 100;
+                    if (!ing.matId || cutQty <= 0) return;
+                    if (!opname.entries[ing.matId]) opname.entries[ing.matId] = { initial: 0, in: 0, out: 0 };
+                    opname.entries[ing.matId].out = Math.round(((Number(opname.entries[ing.matId].out) || 0) + cutQty) * 100) / 100;
+                });
+            });
+
             const receiptItems = itemsInCart.map(([menuId, rawQty]) => {
                 const qty = Math.max(0, Number(rawQty) || 0);
                 const menuObj = menuMap[menuId];
                 if (!menuObj || qty <= 0) return null;
-                return { name: menuObj.name, qty, price: Number(menuObj.price) || 0 };
+                return { menuId, name: menuObj.name, qty, price: Number(menuObj.price) || 0 };
             }).filter(Boolean);
 
             const trxNowId = 'pos_' + Date.now();
@@ -8094,9 +8192,14 @@
             if (!Array.isArray(sales.posTransactions)) sales.posTransactions = [];
             sales.posTransactions.unshift({
                 id: trxNowId,
+                invoiceNo: receiptData.invoiceNo,
+                dateTime: receiptData.dateTime,
+                outletId: emp.outletId,
+                outletName: receiptData.outletName,
                 at: trxNowTime,
                 by: emp.name,
                 paymentMethod: posPaymentMethod,
+                items: receiptItems,
                 total: trxTotalRp,
                 cashReceived,
                 change: cashChange
@@ -8114,6 +8217,7 @@
             if (cashInput) cashInput.value = '';
             saveDatabase();
             renderAll();
+            if (typeof renderEmployeePosReceipts === 'function') renderEmployeePosReceipts();
             const changeNote = posPaymentMethod === 'Cash' && cashChange > 0 ? ` • Kembalian ${formatRupiah(cashChange)}` : '';
             showToast(`POS berhasil [${posPaymentMethod}] (${formatRupiah(trxTotalRp)})${changeNote}!`);
 
@@ -8269,7 +8373,340 @@
         window.updatePosCartQty = updatePosCartQty;
         window.clearPosCart = clearPosCart;
         window.checkoutPosTransaction = checkoutPosTransaction;
+                // ==========================================
+        // DATA STRUK PENJUALAN (KARYAWAN & OWNER)
+        // ==========================================
+        function buildReceiptDataFromTrx(outletId, trx) {
+            const outletName = trx.outletName || getOutletObj(outletId)?.name || 'UGIEE! Outlet';
+            const invoiceNo = trx.invoiceNo || ('POS-' + String(trx.id || '').slice(-6));
+            const dateTime = trx.dateTime || `${formatDateKeyIndo(activeDateKey)} ${trx.at || ''}`.trim();
+            return {
+                outletName,
+                invoiceNo,
+                dateTime,
+                cashier: trx.by || '-',
+                paymentMethod: trx.paymentMethod || 'Cash',
+                items: Array.isArray(trx.items) ? trx.items : [],
+                total: Number(trx.total) || 0,
+                cashReceived: Number(trx.cashReceived) || Number(trx.total) || 0,
+                change: Number(trx.change) || 0
+            };
+        }
+
+        function findPosTransaction(outletId, trxId) {
+            const targetId = String(trxId || '');
+            if (!targetId) return null;
+
+            const candidateSales = [];
+            if (outletId && db.outletSales && db.outletSales[activeDateKey] && db.outletSales[activeDateKey][outletId]) {
+                candidateSales.push({ dateKey: activeDateKey, outletId, sales: db.outletSales[activeDateKey][outletId] });
+            }
+
+            if (db.outletSales && typeof db.outletSales === 'object') {
+                Object.keys(db.outletSales).forEach(dk => {
+                    const byOutlet = db.outletSales[dk];
+                    if (!byOutlet || typeof byOutlet !== 'object') return;
+                    if (outletId && byOutlet[outletId]) {
+                        candidateSales.push({ dateKey: dk, outletId, sales: byOutlet[outletId] });
+                    }
+                    Object.keys(byOutlet).forEach(oid => {
+                        if (oid !== outletId && byOutlet[oid]) {
+                            candidateSales.push({ dateKey: dk, outletId: oid, sales: byOutlet[oid] });
+                        }
+                    });
+                });
+            }
+
+            for (const entry of candidateSales) {
+                const list = Array.isArray(entry.sales?.posTransactions) ? entry.sales.posTransactions : [];
+                const found = list.find(t => String(t.id) === targetId || String(t.invoiceNo || '') === targetId);
+                if (found) {
+                    return { trx: found, dateKey: entry.dateKey, outletId: entry.outletId };
+                }
+            }
+            return null;
+        }
+
+        window.openReceiptDetailModal = function (outletId, trxId) {
+            const match = findPosTransaction(outletId, trxId);
+            const trx = match ? match.trx : null;
+            const resolvedOutletId = match ? match.outletId : outletId;
+            const resolvedDateKey = match ? match.dateKey : activeDateKey;
+            if (!trx) {
+                showToast('Data struk tidak ditemukan.', 'warning');
+                return;
+            }
+            const r = buildReceiptDataFromTrx(resolvedOutletId, { ...trx, dateTime: trx.dateTime || `${formatDateKeyIndo(resolvedDateKey)} ${trx.at || ''}`.trim() });
+            const contentEl = document.getElementById('receipt-detail-content');
+            if (contentEl) {
+                const itemsHtml = r.items.length > 0
+                    ? r.items.map(it => `
+                        <div class="flex items-start justify-between gap-2 py-1.5 border-b border-dashed border-brand-sageBorder/70">
+                            <div class="min-w-0">
+                                <div class="font-extrabold text-brand-ink">${escapeHtml(it.name)}</div>
+                                <div class="text-[11px] text-gray-500">${it.qty} x ${formatRupiah(it.price)}</div>
+                            </div>
+                            <div class="font-black text-brand-ink tabular-nums shrink-0">${formatRupiah((Number(it.qty) || 0) * (Number(it.price) || 0))}</div>
+                        </div>
+                    `).join('')
+                    : `<div class="p-3 rounded-xl bg-amber-50 text-amber-800 text-[11px] font-bold">Rincian item tidak tersimpan pada transaksi lama ini.</div>`;
+
+                contentEl.innerHTML = `
+                    <div class="p-3.5 rounded-2xl bg-brand-sageBg/70 border border-brand-sageBorder space-y-1">
+                        <div class="flex justify-between"><span class="text-gray-500 font-bold">No. Struk</span><span class="font-black text-brand-ink">${escapeHtml(r.invoiceNo)}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500 font-bold">Outlet</span><span class="font-extrabold text-brand-ink">${escapeHtml(r.outletName)}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500 font-bold">Waktu</span><span class="font-bold text-brand-ink">${escapeHtml(r.dateTime)}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500 font-bold">Kasir</span><span class="font-bold text-brand-ink">${escapeHtml(r.cashier)}</span></div>
+                        <div class="flex justify-between"><span class="text-gray-500 font-bold">Pembayaran</span><span class="px-2 py-0.5 rounded-full bg-brand-sageLight text-brand-teal font-extrabold text-[10px]">${escapeHtml(r.paymentMethod)}</span></div>
+                    </div>
+                    <div class="space-y-1">
+                        <div class="font-extrabold text-brand-ink uppercase text-[10px] tracking-wider">Rincian Pesanan</div>
+                        ${itemsHtml}
+                    </div>
+                    <div class="p-3.5 rounded-2xl bg-brand-sageBg border border-brand-sageBorder space-y-1">
+                        <div class="flex justify-between text-sm font-black text-brand-ink">
+                            <span>Total</span>
+                            <span class="text-brand-teal tabular-nums">${formatRupiah(r.total)}</span>
+                        </div>
+                        ${r.paymentMethod === 'Cash' ? `
+                            <div class="flex justify-between text-[11px] font-bold text-gray-600">
+                                <span>Uang Diterima</span>
+                                <span class="tabular-nums">${formatRupiah(r.cashReceived)}</span>
+                            </div>
+                            <div class="flex justify-between text-[11px] font-extrabold text-emerald-700">
+                                <span>Kembalian</span>
+                                <span class="tabular-nums">${formatRupiah(r.change)}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }
+
+            const reprintBtn = document.getElementById('btn-receipt-modal-reprint');
+            if (reprintBtn) {
+                reprintBtn.onclick = () => window.reprintReceiptById(resolvedOutletId, trx.id || trxId);
+            }
+
+            const modal = document.getElementById('receipt-detail-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+        };
+
+        window.closeReceiptDetailModal = function () {
+            const modal = document.getElementById('receipt-detail-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.reprintReceiptById = function (outletId, trxId) {
+            const match = findPosTransaction(outletId, trxId);
+            const trx = match ? match.trx : null;
+            const resolvedOutletId = match ? match.outletId : outletId;
+            if (!trx) {
+                showToast('Data struk tidak ditemukan.', 'warning');
+                return;
+            }
+            const receiptData = buildReceiptDataFromTrx(resolvedOutletId, trx);
+            if (typeof window.printReceipt58mm === 'function') {
+                window.printReceipt58mm(receiptData);
+            } else {
+                showToast('Fungsi cetak struk 58mm tidak tersedia.', 'error');
+            }
+        };
+
+        window.handleOwnerDeleteReceipt = function (outletId, trxId) {
+            if (!currentSession || currentSession.role !== 'owner') {
+                showToast('Akses ditolak: hanya akun Owner yang dapat menghapus struk.', 'warning');
+                return;
+            }
+            const match = findPosTransaction(outletId, trxId);
+            const targetDateKey = match ? match.dateKey : activeDateKey;
+            const targetOutletId = match ? match.outletId : outletId;
+            const sales = getOrInitOutletSales(targetDateKey, targetOutletId);
+            if (!Array.isArray(sales.posTransactions)) return;
+            const idx = sales.posTransactions.findIndex(t => String(t.id) === String(trxId));
+            if (idx < 0) {
+                showToast('Struk tidak ditemukan.', 'warning');
+                return;
+            }
+            const trx = sales.posTransactions[idx];
+            const inv = trx.invoiceNo || ('POS-' + String(trx.id || '').slice(-6));
+            const ok = confirm(`Hapus struk ${inv} (${formatRupiah(trx.total)})?\n\nJika transaksi memiliki rincian item, jumlah terjual dan stok bahan terkait akan otomatis dikembalikan.`);
+            if (!ok) return;
+
+            if (Array.isArray(trx.items) && trx.items.length > 0) {
+                const menuItems = getMenuItemsForOutlet(targetOutletId);
+                const opname = getOrInitOutletOpname(targetDateKey, targetOutletId);
+                if (!opname.entries) opname.entries = {};
+
+                trx.items.forEach(it => {
+                    const qty = Math.max(0, Number(it.qty) || 0);
+                    if (qty <= 0) return;
+                    const menuObj = (it.menuId ? menuItems.find(m => String(m.id) === String(it.menuId)) : null)
+                        || menuItems.find(m => String(m.name || '').trim().toLowerCase() === String(it.name || '').trim().toLowerCase());
+                    if (menuObj && sales.entries) {
+                        const prevQty = Number(sales.entries[menuObj.id]) || 0;
+                        const nextQty = Math.max(0, prevQty - qty);
+                        if (nextQty <= 0) delete sales.entries[menuObj.id];
+                        else sales.entries[menuObj.id] = nextQty;
+
+                        const recipe = getDefaultIngredientsForMenu(menuObj);
+                        recipe.forEach(ing => {
+                            const restoreQty = Math.round((qty * (Number(ing.qty) || 0)) * 100) / 100;
+                            if (!ing.matId || restoreQty <= 0) return;
+                            if (!opname.entries[ing.matId]) opname.entries[ing.matId] = { initial: 0, in: 0, out: 0 };
+                            const currentOut = Number(opname.entries[ing.matId].out) || 0;
+                            opname.entries[ing.matId].out = Math.max(0, Math.round((currentOut - restoreQty) * 100) / 100);
+                        });
+                    }
+                });
+                opname.lastUpdated = new Date().toISOString();
+            }
+
+            sales.posTransactions.splice(idx, 1);
+            sales.lastUpdated = new Date().toISOString();
+
+            // Sinkronisasi revenueAchieved karyawan di outlet terkait
+            const syncedRev = getOutletSalesTotals(targetDateKey, targetOutletId).totalRevenue;
+            (db.employees || []).filter(e => e.outletId === targetOutletId).forEach(e => {
+                const rec = getUserRecord(targetDateKey, e.id);
+                if (rec && rec.autoSyncSales !== false) rec.revenueAchieved = syncedRev;
+            });
+
+            saveDatabase();
+            if (typeof renderOwnerSalesRecap === 'function') renderOwnerSalesRecap();
+            if (typeof renderOwnerSalesReceipts === 'function') renderOwnerSalesReceipts();
+            if (typeof renderOwnerOpnameRecap === 'function') renderOwnerOpnameRecap();
+            if (typeof renderOwnerDashboardOverview === 'function') renderOwnerDashboardOverview();
+            showToast(`Struk ${inv} berhasil dihapus, omset & stok telah disinkronkan.`);
+        };
+
+        function renderEmployeePosReceipts() {
+            if (!currentSession || currentSession.role !== 'employee') return;
+            const emp = getEmployeeUser(currentSession.employeeId);
+            const sales = getOrInitOutletSales(activeDateKey, emp.outletId);
+            const list = Array.isArray(sales.posTransactions) ? sales.posTransactions : [];
+            const countEl = document.getElementById('emp-pos-receipts-count');
+            const wrap = document.getElementById('emp-pos-receipts-list');
+            if (countEl) countEl.textContent = `${list.length} Struk`;
+            if (!wrap) return;
+
+            if (list.length === 0) {
+                wrap.innerHTML = `<div class="p-4 text-center text-xs font-bold text-gray-400 bg-brand-sageBg/40 rounded-2xl">Belum ada struk transaksi POS pada tanggal ini.</div>`;
+                return;
+            }
+
+            wrap.innerHTML = list.map(trx => {
+                const inv = trx.invoiceNo || ('POS-' + String(trx.id || '').slice(-6));
+                const itemCount = Array.isArray(trx.items) ? trx.items.reduce((s, it) => s + (Number(it.qty) || 0), 0) : 0;
+                return `
+                    <div class="p-3 rounded-2xl border border-brand-sageBorder bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-black text-brand-ink">${escapeHtml(inv)}</span>
+                                <span class="px-2 py-0.5 rounded-full bg-brand-sageLight text-brand-teal text-[10px] font-extrabold">${escapeHtml(trx.paymentMethod || 'Cash')}</span>
+                                <span class="text-[10px] font-bold text-gray-500">${escapeHtml(trx.at || '')}</span>
+                            </div>
+                            <div class="text-[11px] font-bold text-gray-600 mt-0.5">
+                                ${itemCount > 0 ? `${itemCount} item • ` : ''}<span class="font-black text-brand-teal tabular-nums">${formatRupiah(trx.total)}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="openReceiptDetailModal('${String(emp.outletId || '').replace(/'/g, '')}', '${String(trx.id || '').replace(/'/g, '')}')"
+                                class="min-h-[34px] px-3 py-1.5 rounded-xl bg-brand-sageBg text-brand-ink border border-brand-sageBorder text-[11px] font-extrabold flex items-center gap-1">
+                                <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                <span>Lihat Detail</span>
+                            </button>
+                            <button type="button" onclick="reprintReceiptById('${emp.outletId}', '${trx.id}')"
+                                class="min-h-[34px] px-3 py-1.5 rounded-xl bg-brand-teal text-white text-[11px] font-extrabold flex items-center gap-1">
+                                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                                <span>Cetak Ulang</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+        }
+
+        function renderOwnerSalesReceipts() {
+            const filterOutlet = document.getElementById('owner-sales-outlet-filter')?.value || 'ALL';
+            const countEl = document.getElementById('owner-sales-receipts-count');
+            const tbody = document.getElementById('owner-sales-receipts-tbody');
+            if (!tbody) return;
+
+            const rows = [];
+            OUTLETS.forEach(o => {
+                if (filterOutlet !== 'ALL' && o.id !== filterOutlet) return;
+                const sales = getOrInitOutletSales(activeDateKey, o.id);
+                const list = Array.isArray(sales.posTransactions) ? sales.posTransactions : [];
+                list.forEach(trx => rows.push({ outletId: o.id, outletName: o.name, trx }));
+            });
+
+            if (countEl) countEl.textContent = `${rows.length} Struk`;
+
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs font-bold text-gray-400">Belum ada struk transaksi POS pada tanggal ini.</td></tr>`;
+                return;
+            }
+
+            const isOwner = currentSession?.role === 'owner';
+            tbody.innerHTML = rows.map(({ outletId, outletName, trx }) => {
+                const inv = trx.invoiceNo || ('POS-' + String(trx.id || '').slice(-6));
+                return `
+                    <tr class="hover:bg-brand-sageBg/30">
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                            <div class="font-black text-brand-ink">${escapeHtml(inv)}</div>
+                            <div class="text-[10px] text-gray-500 font-bold">${escapeHtml(trx.at || '')}</div>
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <div class="font-extrabold text-brand-ink truncate max-w-[130px]">${escapeHtml(outletName)}</div>
+                            <div class="text-[10px] text-gray-500">${escapeHtml(trx.by || '-')}</div>
+                        </td>
+                        <td class="py-2.5 px-2 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-full bg-brand-sageLight text-brand-teal text-[10px] font-extrabold">${escapeHtml(trx.paymentMethod || 'Cash')}</span>
+                        </td>
+                        <td class="py-2.5 px-3 text-right font-black text-brand-teal tabular-nums whitespace-nowrap">${formatRupiah(trx.total)}</td>
+                        <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="openReceiptDetailModal('${String(outletId || '').replace(/'/g, '')}', '${String(trx.id || '').replace(/'/g, '')}')"
+                                    class="px-2.5 py-1.5 rounded-lg bg-brand-sageLight text-brand-teal border border-brand-sageBorder text-[10px] font-extrabold hover:bg-brand-teal hover:text-white transition">
+                                    Lihat/Cetak
+                                </button>
+                                ${isOwner ? `
+                                <button type="button" onclick="handleOwnerDeleteReceipt('${outletId}', '${trx.id}')"
+                                    class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 border border-rose-200 text-[10px] font-extrabold hover:bg-rose-600 hover:text-white transition">
+                                    Hapus
+                                </button>` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
+        }
+
+        // Hook renderEmployeePosReceipts into renderPosKasir (tanpa infinite recursion)
+        const __origRenderPosKasir = renderPosKasir;
+        renderPosKasir = function () {
+            __origRenderPosKasir();
+            renderEmployeePosReceipts();
+        };
         window.renderPosKasir = renderPosKasir;
+        window.renderEmployeePosReceipts = renderEmployeePosReceipts;
+        window.renderOwnerSalesReceipts = renderOwnerSalesReceipts;
+
+        // Hook renderOwnerSalesReceipts into renderOwnerSalesRecap
+        const __origRenderOwnerSalesRecap = renderOwnerSalesRecap;
+        renderOwnerSalesRecap = function () {
+            __origRenderOwnerSalesRecap();
+            renderOwnerSalesReceipts();
+        };
         window.setPosPaymentMethod = setPosPaymentMethod;
         window.setPosCashQuick = setPosCashQuick;
         window.updatePosChangeDisplay = updatePosChangeDisplay;
@@ -8405,7 +8842,7 @@
     <div id="thermal-receipt-print-area" class="hidden"></div>
 
     <!-- Modal Pratinjau Struk Pelanggan 58mm -->
-    <div id="pos-receipt-preview-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div id="pos-receipt-preview-modal" class="fixed inset-0 bg-black/60 backdrop-blur-xs z-[80] hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-xs w-full p-4 shadow-2xl border border-brand-sageBorder space-y-3">
             <div class="flex items-center justify-between pb-2 border-b border-brand-sageBorder">
                 <h4 class="text-sm font-black text-brand-ink flex items-center gap-1.5">
