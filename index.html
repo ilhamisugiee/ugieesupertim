@@ -5606,12 +5606,24 @@
                 const entries = Object.entries(agg).sort((a, b) => b[1].rev - a[1].rev);
                 recapList.innerHTML = entries.length === 0
                     ? `<div class="p-6 text-center text-xs font-bold text-gray-400 bg-brand-sageBg/40 rounded-2xl">Belum ada penjualan menu yang tercatat pada tanggal ini.</div>`
-                    : entries.map(([name, d]) => `
+                    : entries.map(([name, d]) => {
+                        const encodedName = encodeURIComponent(name);
+                        return `
                         <div class="p-3 rounded-2xl border border-brand-sageBorder bg-white flex items-center justify-between gap-2 text-xs">
-                            <span class="font-extrabold text-brand-ink truncate">${escapeHtml(name)}</span>
-                            <span class="shrink-0 font-black text-brand-teal tabular-nums">${d.qty} Cup • ${formatRupiah(d.rev)}</span>
-                        </div>
-                    `).join('');
+                            <div class="min-w-0 flex-1">
+                                <div class="font-extrabold text-brand-ink truncate">${escapeHtml(name)}</div>
+                                <div class="text-[11px] font-black text-brand-teal tabular-nums mt-0.5">${d.qty} Cup • ${formatRupiah(d.rev)}</div>
+                            </div>
+                            <button type="button"
+                                onclick="handleOwnerDeleteSoldMenu(decodeURIComponent('${encodedName}'))"
+                                class="shrink-0 px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-600 hover:text-white active:scale-95 text-[11px] font-extrabold transition flex items-center gap-1"
+                                title="Hapus penjualan & kembalikan stok bahan">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                <span>Hapus</span>
+                            </button>
+                        </div>`;
+                    }).join('');
+                if (typeof lucide !== 'undefined' && lucide.createIcons) lucide.createIcons();
             }
 
             const masterList = document.getElementById('owner-menu-master-list');
@@ -5640,6 +5652,91 @@
                     `;
                 }).join('');
             }
+        }
+
+
+        function handleOwnerDeleteSoldMenu(menuName) {
+            if (!currentSession || currentSession.role !== 'owner') {
+                showToast('Akses ditolak: hanya akun Owner yang dapat menghapus menu terjual.', 'warning');
+                return;
+            }
+            const targetName = String(menuName || '').trim();
+            if (!targetName) return;
+
+            const filterOutlet = document.getElementById('owner-sales-outlet-filter')?.value || 'ALL';
+            const targetOutlets = OUTLETS.filter(o => filterOutlet === 'ALL' || o.id === filterOutlet);
+            const scopeLabel = filterOutlet === 'ALL'
+                ? 'SEMUA OUTLET (8 Cabang)'
+                : (OUTLETS.find(o => o.id === filterOutlet)?.name || filterOutlet);
+
+            let totalQtyToDelete = 0;
+            const matsToRestoreMap = {};
+            const matchedRecords = [];
+
+            targetOutlets.forEach(o => {
+                const sales = getOrInitOutletSales(activeDateKey, o.id);
+                if (!sales || !sales.entries) return;
+                getMenuItemsForOutlet(o.id).forEach(item => {
+                    if (String(item.name || '').trim().toLowerCase() !== targetName.toLowerCase()) return;
+                    const qty = Number(sales.entries[item.id]) || 0;
+                    if (qty <= 0) return;
+                    totalQtyToDelete += qty;
+                    matchedRecords.push({ outlet: o, sales, item, qty });
+
+                    const recipe = getDefaultIngredientsForMenu(item);
+                    recipe.forEach(ing => {
+                        const restoreQty = Math.round((qty * (Number(ing.qty) || 0)) * 100) / 100;
+                        if (!ing.matId || restoreQty <= 0) return;
+                        matsToRestoreMap[ing.matId] = Math.round(((matsToRestoreMap[ing.matId] || 0) + restoreQty) * 100) / 100;
+                    });
+                });
+            });
+
+            if (totalQtyToDelete <= 0 || matchedRecords.length === 0) {
+                showToast(`Tidak ada penjualan "${targetName}" yang dapat dihapus.`, 'warning');
+                return;
+            }
+
+            const getMatLabel = (matId) => {
+                const mat = (db.materials || []).find(m => m.id === matId);
+                return mat ? `${mat.name} (${mat.unit || ''})`.trim() : matId;
+            };
+
+            const restoreLines = Object.entries(matsToRestoreMap)
+                .map(([matId, q]) => `• ${getMatLabel(matId)}: +${q}`)
+                .join('\n');
+
+            const confirmed = confirm(
+                `Hapus penjualan "${targetName}" (${totalQtyToDelete} Cup) pada ${scopeLabel} tanggal ${activeDateKey}?\n\n` +
+                `Stok bahan yang akan dikembalikan ke Stock Opname:\n` +
+                (restoreLines || '• (Tidak ada bahan resep yang terkait)')
+            );
+            if (!confirmed) return;
+
+            matchedRecords.forEach(({ outlet, sales, item, qty }) => {
+                delete sales.entries[item.id];
+                sales.lastUpdated = new Date().toISOString();
+
+                const opname = getOrInitOutletOpname(activeDateKey, outlet.id);
+                if (!opname.entries) opname.entries = {};
+
+                const recipe = getDefaultIngredientsForMenu(item);
+                recipe.forEach(ing => {
+                    const restoreQty = Math.round((qty * (Number(ing.qty) || 0)) * 100) / 100;
+                    if (!ing.matId || restoreQty <= 0) return;
+                    if (!opname.entries[ing.matId]) {
+                        opname.entries[ing.matId] = { initial: 0, in: 0, out: 0 };
+                    }
+                    const currentOut = Number(opname.entries[ing.matId].out) || 0;
+                    opname.entries[ing.matId].out = Math.max(0, Math.round((currentOut - restoreQty) * 100) / 100);
+                });
+            });
+
+            saveDatabase();
+            if (typeof renderOwnerSalesRecap === 'function') renderOwnerSalesRecap();
+            if (typeof renderOwnerOpnameRecap === 'function') renderOwnerOpnameRecap();
+            if (typeof renderOwnerDashboardOverview === 'function') renderOwnerDashboardOverview();
+            showToast(`"${targetName}" (${totalQtyToDelete} Cup) dihapus & stok bahan telah dikembalikan.`);
         }
 
         function handleOwnerAddMenuItem(event) {
