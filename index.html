@@ -765,6 +765,17 @@
                         Kosongkan Keranjang
                     </button>
                 </div>
+                        <section id="delivery-queue-card" class="mt-3 p-3.5 sm:p-4 rounded-2xl border-2 border-brand-bee/50 bg-brand-beeLight/20 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h4 class="text-sm font-black text-brand-ink">Pesanan Masuk Delivery (Antang Raya &amp; Kampus Unimerz)</h4>
+                                    <p class="text-[11px] text-gray-600">Sinkronisasi real-time khusus outlet <strong>ugiee_antang_raya</strong> &amp; <strong>ugiee_kampus_unimerz</strong> dari ugieedelivery.my.id</p>
+                                </div>
+                                <span id="delivery-queue-outlet-badge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-brand-teal/10 text-brand-teal border border-brand-teal/30">Menunggu sesi...</span>
+                            </div>
+                            <div id="delivery-orders-queue" class="space-y-2.5"></div>
+                        </section>
+
 
                 <div id="shift-lock-banner-pos" class="hidden p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"></div>
 
@@ -2668,7 +2679,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { initializeFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { initializeFirestore, doc, setDoc, onSnapshot, collection, query, where, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ==========================================
         // INISIALISASI FIREBASE & CLOUD SYNC ENGINE
@@ -2750,6 +2761,7 @@
                     experimentalForceLongPolling: true,
                     useFetchStreams: false
                 });
+                window.fbDb = fbDb;
             } catch (err) {
                 console.error('Gagal inisialisasi Firebase:', err);
                 updateCloudSyncBadge('offline', 'Mode Lokal');
@@ -3431,9 +3443,11 @@
         }
 
         let currentSession = loadSession();
+        window.currentSession = currentSession;
 
         function saveSession(sessionObj) {
             currentSession = sessionObj;
+            window.currentSession = sessionObj;
             try {
                 if (sessionObj) localStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj));
                 else localStorage.removeItem(SESSION_KEY);
@@ -8987,14 +9001,8 @@
             const line = '-'.repeat(W);
             const out = [];
 
-            out.push('UGIEE Boba & Kopi');
+            out.push('UGIEE! SIGNATURE');
             if (trx.outletName) out.push(String(trx.outletName).slice(0, W));
-            out.push('Segarnya setiap hari!');
-            out.push('BOBA | MATCHA | KOPI | TEA');
-            out.push('Order : ugieedelivery.my.id');
-            out.push('Mitra : mitraugiee.my.id');
-            out.push(line);
-            
             out.push(line);
             out.push(formatRow58('No', trx.invoiceNo || '-', W));
             out.push(formatRow58('Tgl', trx.dateTime || '-', W));
@@ -9016,14 +9024,11 @@
                 out.push(formatRow58('KEMBALI', formatRpPlain(trx.change), W));
             }
             out.push(line);
-            out.push('Terima kasih sudah mampir!');
-            out.push('IG/TikTok: @ugieesignature.id');
-            out.push('Review: g.page/r/CeNMG-zwiAA2EBM');
-            out.push('Sampai jumpa kembali!');
+            out.push('Terima kasih sudah berbelanja!');
+            out.push('IG: @ugiee.signature');
             out.push('');
             out.push('');
             out.push('');
-
 
             return out.join('\n');
         }
@@ -9126,5 +9131,213 @@
         window.testPrintBluetoothReceipt = testPrintBluetoothReceipt;
         window.closePosReceiptModal = closePosReceiptModal;
     </script>
+
+    <script type="module">
+        import {
+            collection,
+            query,
+            where,
+            onSnapshot,
+            doc,
+            updateDoc,
+            serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ============================================================
+        // SINKRONISASI DELIVERY (HANYA ANTGANG RAYA & KAMPUS UNIMERZ)
+        // ============================================================
+        const ALLOWED_DELIVERY_OUTLETS = Object.freeze([
+            "ugiee_antang_raya",
+            "ugiee_kampus_unimerz"
+        ]);
+        const ALLOWED_DELIVERY_SET = new Set(ALLOWED_DELIVERY_OUTLETS);
+        const DELIVERY_STAGES = [
+            "MENUNGGU_KONFIRMASI",
+            "DIPROSES",
+            "SIAP_DIAMBIL",
+            "DALAM_PENGANTARAN",
+            "SELESAI",
+            "DIBATALKAN"
+        ];
+
+        let unsubscribeDeliveryOrders = null;
+        let lastSyncedOutletKey = null;
+        const deliveryOrdersCache = new Map();
+
+        function isAllowedDeliveryOutlet(outletId) {
+            return ALLOWED_DELIVERY_SET.has(String(outletId || "").trim());
+        }
+
+        function safeEscapeHtml(str) {
+            if (typeof window.escapeHtml === "function") return window.escapeHtml(str);
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function safeFormatRupiah(num) {
+            if (typeof window.formatRupiah === "function") return window.formatRupiah(num);
+            return "Rp " + Number(num || 0).toLocaleString("id-ID");
+        }
+
+        function renderDeliveryQueue(orders = [], activeOutletId = "") {
+            const container = document.getElementById("delivery-orders-queue");
+            const badge = document.getElementById("delivery-queue-outlet-badge");
+            const isOwnerAll = activeOutletId === "OWNER_ALL";
+            if (badge) {
+                if (!activeOutletId) {
+                    badge.textContent = "Menunggu sesi...";
+                } else if (isOwnerAll) {
+                    badge.textContent = "Aktif Owner: Antang Raya & Kampus Unimerz (" + orders.length + ")";
+                } else if (!isAllowedDeliveryOutlet(activeOutletId)) {
+                    badge.textContent = "Nonaktif (" + activeOutletId + ")";
+                } else {
+                    badge.textContent = "Aktif: " + activeOutletId + " (" + orders.length + ")";
+                }
+            }
+            if (!container) return;
+
+            if (activeOutletId && !isOwnerAll && !isAllowedDeliveryOutlet(activeOutletId)) {
+                container.innerHTML = `<div class="p-3 rounded-xl border border-brand-sageBorder bg-white text-xs font-bold text-gray-500 text-center">Sinkronisasi delivery hanya aktif untuk outlet <strong>ugiee_antang_raya</strong> dan <strong>ugiee_kampus_unimerz</strong>.</div>`;
+                return;
+            }
+
+            const filtered = orders.filter((o) => isAllowedDeliveryOutlet(o.outletId));
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="p-3.5 rounded-xl border border-brand-sageBorder bg-white text-xs font-bold text-gray-500 text-center">Belum ada pesanan delivery aktif untuk outlet ini.</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map((o) => `
+                <div class="p-3.5 rounded-2xl border border-brand-sageBorder bg-white space-y-2 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="text-xs font-black text-brand-ink">#${safeEscapeHtml(o.orderCode || o.id)} • ${safeEscapeHtml(o.outletName || o.outletId)}</div>
+                            <div class="text-[11px] text-gray-600">${safeEscapeHtml(o.customerName || "Pelanggan")} • <strong>${safeFormatRupiah(o.total || 0)}</strong></div>
+                            ${o.address ? `<div class="text-[11px] text-gray-500">${safeEscapeHtml(o.address)}</div>` : ""}
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-brand-beeLight text-amber-900 border border-brand-bee/40">
+                            ${safeEscapeHtml(o.status || "MENUNGGU_KONFIRMASI")}
+                        </span>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${DELIVERY_STAGES.map((st) => `
+                            <button type="button"
+                                onclick="window.__onUpdateDeliveryStage?.('${safeEscapeHtml(o.id)}', '${st}')"
+                                class="px-2.5 py-1 rounded-xl text-[10px] font-extrabold border transition ${
+                                    o.status === st
+                                        ? "bg-brand-teal text-white border-brand-teal"
+                                        : "bg-brand-sageBg text-brand-ink border-brand-sageBorder hover:bg-brand-sageBorder/40"
+                                }">
+                                ${st.replaceAll("_", " ")}
+                            </button>
+                        `).join("")}
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        function startDeliveryOrdersSync(db, session) {
+            if (unsubscribeDeliveryOrders) {
+                unsubscribeDeliveryOrders();
+                unsubscribeDeliveryOrders = null;
+            }
+            deliveryOrdersCache.clear();
+
+            if (!db || !session || (session.role !== "employee" && session.role !== "owner")) {
+                renderDeliveryQueue([], "");
+                return;
+            }
+
+            const isOwner = session.role === "owner";
+            const empOutletId = isOwner ? "OWNER_ALL" : String(session.outletId || "").trim();
+            if (!isOwner && !isAllowedDeliveryOutlet(empOutletId)) {
+                renderDeliveryQueue([], empOutletId);
+                return;
+            }
+
+            const q = isOwner
+                ? query(collection(db, "delivery_orders"), where("outletId", "in", ALLOWED_DELIVERY_OUTLETS))
+                : query(collection(db, "delivery_orders"), where("outletId", "==", empOutletId));
+
+            unsubscribeDeliveryOrders = onSnapshot(q, (snapshot) => {
+                let hasNewOrder = false;
+                snapshot.docChanges().forEach((change) => {
+                    const data = change.doc.data() || {};
+                    const orderId = change.doc.id;
+                    const outletId = String(data.outletId || "").trim();
+
+                    if (!isAllowedDeliveryOutlet(outletId) || (!isOwner && outletId !== empOutletId)) {
+                        deliveryOrdersCache.delete(orderId);
+                        return;
+                    }
+                    if (change.type === "removed") {
+                        deliveryOrdersCache.delete(orderId);
+                        return;
+                    }
+                    const prev = deliveryOrdersCache.get(orderId);
+                    if (change.type === "added" && !prev && data.status === "MENUNGGU_KONFIRMASI") {
+                        hasNewOrder = true;
+                    }
+                    deliveryOrdersCache.set(orderId, { id: orderId, ...data, outletId });
+                });
+
+                const list = Array.from(deliveryOrdersCache.values()).sort((a, b) => {
+                    const ta = a.createdAt?.toMillis?.() ?? new Date(a.createdAt || 0).getTime() ?? 0;
+                    const tb = b.createdAt?.toMillis?.() ?? new Date(b.createdAt || 0).getTime() ?? 0;
+                    return tb - ta;
+                });
+
+                if (hasNewOrder && typeof window.playNotificationBellSound === "function") {
+                    window.playNotificationBellSound();
+                }
+                renderDeliveryQueue(list, empOutletId);
+            }, (err) => {
+                console.warn("Delivery sync error:", err);
+            });
+        }
+
+        window.__onUpdateDeliveryStage = async (orderId, nextStage) => {
+            try {
+                if (!DELIVERY_STAGES.includes(nextStage)) throw new Error("Status delivery tidak valid.");
+                const db = window.fbDb;
+                const session = window.currentSession;
+                const cached = deliveryOrdersCache.get(orderId);
+                const targetOutlet = cached?.outletId || session?.outletId;
+                if (!db) throw new Error("Koneksi Firebase belum siap.");
+                if (!isAllowedDeliveryOutlet(targetOutlet)) {
+                    throw new Error("Outlet ini tidak termasuk dalam sinkronisasi delivery.");
+                }
+                await updateDoc(doc(db, "delivery_orders", orderId), {
+                    status: nextStage,
+                    updatedAt: serverTimestamp(),
+                    updatedByEmployeeId: session?.employeeId || null,
+                    updatedByName: session?.name || null
+                });
+            } catch (err) {
+                alert(err?.message || "Gagal memperbarui status delivery.");
+            }
+        };
+
+        window.startDeliveryOrdersSync = startDeliveryOrdersSync;
+        window.renderDeliveryQueue = renderDeliveryQueue;
+
+        // Pantau otomatis kesiapan fbDb & currentSession agar langsung sinkron tanpa ubah fungsi login lama
+        setInterval(() => {
+            const db = window.fbDb;
+            const session = window.currentSession;
+            const key = (db && (session?.role === "employee" || session?.role === "owner"))
+                ? (session.role === "owner" ? "owner:OWNER_ALL" : (session.role + ":" + String(session.outletId || "").trim()))
+                : "";
+            if (key !== lastSyncedOutletKey) {
+                lastSyncedOutletKey = key;
+                startDeliveryOrdersSync(db, session);
+            }
+        }, 1500);
+    </script>
+
 </body>
 </html>
