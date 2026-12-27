@@ -6,8 +6,13 @@
     <title>UGIEE! SuperTim</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Preconnect untuk loading lebih cepat -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="dns-prefetch" href="https://firestore.googleapis.com">
+    <!-- Lucide Icons (defer agar tidak memblokir render awal) -->
+    <script src="https://unpkg.com/lucide@latest" defer></script>
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -129,9 +134,153 @@
                 display: block !important;
             }
         }
+
+        /* ===== INSTANT LOADING SPLASH SCREEN ===== */
+        #app-loading-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: linear-gradient(160deg, #F3F7F4 0%, #E5EFE8 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            transition: opacity 0.35s ease, visibility 0.35s ease;
+        }
+        #app-loading-screen.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .ugiee-loader-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 14px;
+        }
+        .ugiee-loader-logo {
+            width: 68px;
+            height: 68px;
+            border-radius: 22px;
+            background: linear-gradient(135deg, #15987E, #0F7A65);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 12px 28px -6px rgba(21, 152, 126, 0.35);
+            position: relative;
+            animation: ugieePulse 1.6s ease-in-out infinite;
+        }
+        .ugiee-loader-bee {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            background: #F7A928;
+            border: 2px solid #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+        .ugiee-loader-title {
+            font-size: 22px;
+            font-weight: 900;
+            color: #172622;
+            letter-spacing: -0.02em;
+            margin: 0;
+        }
+        .ugiee-loader-title span {
+            color: #15987E;
+        }
+        .ugiee-loader-sub {
+            font-size: 12px;
+            font-weight: 600;
+            color: #4DA395;
+            margin: 0;
+        }
+        .ugiee-loader-bar-wrap {
+            width: 200px;
+            height: 6px;
+            background: #C7D8C7;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 4px;
+        }
+        .ugiee-loader-bar {
+            width: 45%;
+            height: 100%;
+            background: linear-gradient(90deg, #15987E, #F7A928);
+            border-radius: 999px;
+            animation: ugieeSlide 1.15s ease-in-out infinite;
+        }
+        @keyframes ugieePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.06); }
+        }
+        @keyframes ugieeSlide {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(240%); }
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased selection:bg-brand-teal selection:text-white pb-28">
+    <!-- ========================================== -->
+    <!-- INSTANT LOADING SPLASH SCREEN              -->
+    <!-- ========================================== -->
+    <div id="app-loading-screen" role="status" aria-live="polite" aria-label="Memuat UGIEE! SuperTim">
+        <div class="ugiee-loader-card">
+            <div class="ugiee-loader-logo">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+                    <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+                    <circle cx="8" cy="14" r="1" fill="currentColor"/>
+                    <circle cx="12" cy="15" r="1" fill="currentColor"/>
+                </svg>
+                <span class="ugiee-loader-bee">🐝</span>
+            </div>
+            <div>
+                <h2 class="ugiee-loader-title">UGIEE! <span>SuperTim</span></h2>
+                <p id="app-loading-text" class="ugiee-loader-sub">Menyiapkan portal operasional...</p>
+            </div>
+            <div class="ugiee-loader-bar-wrap">
+                <div class="ugiee-loader-bar"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            window.hideAppLoadingScreen = function () {
+                var el = document.getElementById('app-loading-screen');
+                if (!el || el.classList.contains('is-hidden')) return;
+                el.classList.add('is-hidden');
+                setTimeout(function () {
+                    if (el && el.parentNode) el.style.display = 'none';
+                }, 380);
+            };
+            // Tutup instan saat DOM siap + frame pertama ter-render
+            document.addEventListener('DOMContentLoaded', function () {
+                requestAnimationFrame(function () {
+                    setTimeout(function () {
+                        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                            try { window.lucide.createIcons(); } catch (e) {}
+                        }
+                        window.hideAppLoadingScreen();
+                    }, 180);
+                });
+            });
+            // Safety fallback agar layar loading tidak pernah nyangkut meski koneksi lambat
+            setTimeout(function () {
+                window.hideAppLoadingScreen();
+            }, 2200);
+        })();
+    </script>
+
 
     <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed top-3 right-3 left-3 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
@@ -945,27 +1094,35 @@
                     <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="emp-sales-cat-filters">
                         <button onclick="setSalesCategoryFilter('ALL')" data-scat="ALL"
                             class="scat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-brand-teal text-white shrink-0 transition">
-                            Semua Menu (42)
+                            Semua Menu
                         </button>
-                        <button onclick="setSalesCategoryFilter('18oz Signature & Boba')" data-scat="18oz Signature & Boba"
+                        <button onclick="setSalesCategoryFilter('Boba Aren')" data-scat="Boba Aren"
                             class="scat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
-                            18oz Signature & Boba
+                            Boba Aren
                         </button>
-                        <button onclick="setSalesCategoryFilter('14oz Matcha Series')" data-scat="14oz Matcha Series"
+                        <button onclick="setSalesCategoryFilter('Matcha Latte')" data-scat="Matcha Latte"
                             class="scat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
-                            14oz Matcha Series
+                            Matcha Latte
                         </button>
-                        <button onclick="setSalesCategoryFilter('14oz & 8oz Coffee')" data-scat="14oz & 8oz Coffee"
+                        <button onclick="setSalesCategoryFilter('Es & Hot Kopi')" data-scat="Es & Hot Kopi"
                             class="scat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
-                            14oz & 8oz Coffee
+                            Es & Hot Kopi
                         </button>
-                        <button onclick="setSalesCategoryFilter('Squeeze, Tea & Energy')" data-scat="Squeeze, Tea & Energy"
+                        <button onclick="setSalesCategoryFilter('Squeeze & Tea')" data-scat="Squeeze & Tea"
                             class="scat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
-                            Squeeze, Tea & Energy
+                            Squeeze & Tea
                         </button>
                         <button onclick="setSalesCategoryFilter('Topping')" data-scat="Topping"
                             class="scat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
                             Topping
+                        </button>
+                        <button onclick="setSalesCategoryFilter('Roti & Snack')" data-scat="Roti & Snack"
+                            class="scat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
+                            Roti & Snack
+                        </button>
+                        <button onclick="setSalesCategoryFilter('Ayam Krispy')" data-scat="Ayam Krispy"
+                            class="scat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
+                            Ayam Krispy
                         </button>
                         <button onclick="setSalesCategoryFilter('SOLD_ONLY')" data-scat="SOLD_ONLY"
                             class="scat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
@@ -1036,7 +1193,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="text-xs font-extrabold text-brand-ink flex items-center gap-1.5">
                             <i data-lucide="credit-card" class="w-4 h-4 text-brand-teal"></i>
-                            <span>Rincian Pembayaran POS Hari Ini</span>
+                            <span>Rincian Pembayaran POS ${isMonthly ? "Bulan Ini" : "Hari Ini"}</span>
                         </div>
                         <span id="emp-cash-drawer-note" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                             Cash Bersih Laci: Rp 0
@@ -1118,21 +1275,33 @@
                             class="rcat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-brand-teal text-white shrink-0 transition">
                             Semua Resep
                         </button>
-                        <button type="button" onclick="setRecipeCategoryFilter('18oz Signature & Boba')" data-rcat="18oz Signature & Boba"
+                        <button type="button" onclick="setRecipeCategoryFilter('Boba Aren')" data-rcat="Boba Aren"
                             class="rcat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
-                            18oz Signature & Boba
+                            Boba Aren
                         </button>
-                        <button type="button" onclick="setRecipeCategoryFilter('14oz Matcha Series')" data-rcat="14oz Matcha Series"
+                        <button type="button" onclick="setRecipeCategoryFilter('Matcha Latte')" data-rcat="Matcha Latte"
                             class="rcat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
-                            14oz Matcha Series
+                            Matcha Latte
                         </button>
-                        <button type="button" onclick="setRecipeCategoryFilter('14oz & 8oz Coffee')" data-rcat="14oz & 8oz Coffee"
+                        <button type="button" onclick="setRecipeCategoryFilter('Es & Hot Kopi')" data-rcat="Es & Hot Kopi"
                             class="rcat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
-                            14oz & 8oz Coffee
+                            Es & Hot Kopi
                         </button>
-                        <button type="button" onclick="setRecipeCategoryFilter('Squeeze, Tea & Energy')" data-rcat="Squeeze, Tea & Energy"
+                        <button type="button" onclick="setRecipeCategoryFilter('Squeeze & Tea')" data-rcat="Squeeze & Tea"
                             class="rcat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
-                            Squeeze, Tea & Energy
+                            Squeeze & Tea
+                        </button>
+                        <button type="button" onclick="setRecipeCategoryFilter('Topping')" data-rcat="Topping"
+                            class="rcat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
+                            Topping
+                        </button>
+                        <button type="button" onclick="setRecipeCategoryFilter('Roti & Snack')" data-rcat="Roti & Snack"
+                            class="rcat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
+                            Roti & Snack
+                        </button>
+                        <button type="button" onclick="setRecipeCategoryFilter('Ayam Krispy')" data-rcat="Ayam Krispy"
+                            class="rcat-btn min-h-[36px] px-3.5 py-1.5 rounded-full text-xs font-bold bg-brand-sageBg text-gray-700 shrink-0 transition">
+                            Ayam Krispy
                         </button>
                     </div>
                 </div>
@@ -1329,13 +1498,24 @@
                     <div class="bg-white rounded-3xl p-4 sm:p-6 border border-brand-sageBorder card-shadow space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-brand-sageBorder/60">
                             <div>
-                                <h3 class="text-base font-extrabold text-brand-ink flex items-center gap-2">
+                                <h3 class="text-base font-extrabold text-brand-ink flex flex-wrap items-center gap-2">
                                     <i data-lucide="cup-soda" class="w-5 h-5 text-brand-bee"></i>
                                     <span>Rekap Menu Terjual</span>
+                                    <span id="owner-sales-selected-outlet-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-brand-beeLight text-amber-900 border border-amber-200">Semua Outlet (8 Cabang)</span>
                                 </h3>
-                                <p class="text-[11px] text-gray-500 mt-0.5">Ringkasan cup terjual & omset per varian menu.</p>
+                                <p id="owner-sales-recap-subtitle" class="text-[11px] text-gray-500 mt-0.5">Ringkasan cup terjual & omset per varian menu.</p>
                             </div>
                             <div class="flex flex-wrap items-center gap-2">
+                                <div class="inline-flex rounded-xl bg-brand-sageLight border border-brand-sageBorder p-0.5">
+                                    <button type="button" id="owner-sales-mode-date" onclick="setOwnerSalesPeriodMode('date')"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-brand-teal text-white transition">Tanggal</button>
+                                    <button type="button" id="owner-sales-mode-month" onclick="setOwnerSalesPeriodMode('month')"
+                                        class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold text-brand-ink hover:bg-white/70 transition">Bulan</button>
+                                </div>
+                                <input type="date" id="owner-sales-date-filter" onchange="renderOwnerSalesRecap()"
+                                    class="min-h-[38px] px-2.5 py-1.5 rounded-xl bg-brand-sageLight border border-brand-sageBorder text-xs font-extrabold text-brand-ink focus:outline-none">
+                                <input type="month" id="owner-sales-month-filter" onchange="renderOwnerSalesRecap()"
+                                    class="hidden min-h-[38px] px-2.5 py-1.5 rounded-xl bg-brand-sageLight border border-brand-sageBorder text-xs font-extrabold text-brand-ink focus:outline-none">
                                 <select id="owner-sales-outlet-filter" onchange="renderOwnerSalesRecap()"
                                     class="min-h-[38px] px-3 py-1.5 rounded-xl bg-brand-sageLight border border-brand-sageBorder text-xs font-extrabold text-brand-ink focus:outline-none">
                                     <option value="ALL">Semua Outlet (8 Cabang)</option>
@@ -1391,12 +1571,21 @@
 
                     <!-- Bawah: Rekap Pengeluaran & Setoran Bersih 8 Outlet (Bagian Terpisah) -->
                     <div class="bg-white rounded-3xl p-4 sm:p-6 border border-brand-sageBorder card-shadow space-y-4">
-                        <div class="pb-3 border-b border-brand-sageBorder/60">
-                            <h3 class="text-base font-extrabold text-brand-ink flex items-center gap-2">
-                                <i data-lucide="wallet" class="w-5 h-5 text-brand-teal"></i>
-                                <span>Rekap Pengeluaran & Setoran Bersih 8 Outlet</span>
-                            </h3>
-                            <p class="text-[11px] text-gray-500 mt-0.5">Perbandingan Omset Kotor, Pengeluaran Kas Kecil & Saldo Kas Bersih pada tanggal terpilih.</p>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-brand-sageBorder/60">
+                            <div>
+                                <h3 class="text-base font-extrabold text-brand-ink flex items-center gap-2">
+                                    <i data-lucide="wallet" class="w-5 h-5 text-brand-teal"></i>
+                                    <span>Rekap Pengeluaran & Setoran Bersih 8 Outlet</span>
+                                </h3>
+                                <p id="owner-cash-recap-subtitle" class="text-[11px] text-gray-500 mt-0.5">Perbandingan Omset Kotor, Pengeluaran Kas Kecil & Saldo Kas Bersih pada tanggal terpilih.</p>
+                            </div>
+                            <!-- Filter tanggal & outlet mengikuti filter Rekap Menu Terjual -->
+                            <button type="button" onclick="refreshOwnerCashRecapFromSalesFilter()"
+                                class="min-h-[38px] px-3 py-1.5 rounded-xl bg-brand-sageLight hover:bg-brand-teal hover:text-white active:scale-95 text-brand-teal border border-brand-sageBorder text-xs font-extrabold flex items-center gap-1.5 transition shrink-0"
+                                title="Segarkan data sesuai filter Rekap Menu Terjual">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                <span>Refresh</span>
+                            </button>
                         </div>
                         <div id="owner-cash-recap-list" class="space-y-3">
                             <!-- Rendered via JS -->
@@ -1489,11 +1678,13 @@
                             class="w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-brand-sageBorder bg-white text-xs font-bold focus:outline-none">
                         <div class="grid grid-cols-2 gap-2">
                             <select id="owner-new-menu-cat" class="min-h-[40px] px-2 py-1.5 rounded-xl border border-brand-sageBorder bg-white text-xs font-bold focus:outline-none">
-                                <option value="18oz Signature & Boba">18oz Signature & Boba</option>
-                                <option value="14oz Matcha Series">14oz Matcha Series</option>
-                                <option value="14oz & 8oz Coffee">14oz & 8oz Coffee</option>
-                                <option value="Squeeze, Tea & Energy">Squeeze, Tea & Energy</option>
+                                <option value="Boba Aren">Boba Aren</option>
+                                <option value="Matcha Latte">Matcha Latte</option>
+                                <option value="Es & Hot Kopi">Es & Hot Kopi</option>
+                                <option value="Squeeze & Tea">Squeeze & Tea</option>
                                 <option value="Topping">Topping</option>
+                                <option value="Roti & Snack">Roti & Snack</option>
+                                <option value="Ayam Krispy">Ayam Krispy</option>
                             </select>
                             <input type="number" inputmode="numeric" id="owner-new-menu-price" required min="0" step="500" placeholder="Harga Rp"
                                 class="min-h-[40px] px-3 py-1.5 rounded-xl border border-brand-sageBorder bg-white text-xs font-black text-right focus:outline-none">
@@ -2055,10 +2246,13 @@
                                 class="sm:col-span-5 min-h-[44px] px-3.5 py-2 rounded-xl border border-brand-sageBorder bg-white text-xs sm:text-sm font-bold focus:outline-none">
                             <select id="new-recipe-cat" required
                                 class="sm:col-span-3 min-h-[44px] px-3 py-2 rounded-xl border border-brand-sageBorder bg-white text-xs font-extrabold text-brand-ink focus:outline-none">
-                                <option value="18oz Signature & Boba">18oz Signature & Boba</option>
-                                <option value="14oz Matcha Series">14oz Matcha Series</option>
-                                <option value="14oz & 8oz Coffee">14oz & 8oz Coffee</option>
-                                <option value="Squeeze, Tea & Energy">Squeeze, Tea & Energy</option>
+                                <option value="Boba Aren">Boba Aren</option>
+                                <option value="Matcha Latte">Matcha Latte</option>
+                                <option value="Es & Hot Kopi">Es & Hot Kopi</option>
+                                <option value="Squeeze & Tea">Squeeze & Tea</option>
+                                <option value="Topping">Topping</option>
+                                <option value="Roti & Snack">Roti & Snack</option>
+                                <option value="Ayam Krispy">Ayam Krispy</option>
                             </select>
                             <div class="sm:col-span-4 flex items-center gap-2">
                                 <label class="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-dashed border-brand-teal bg-white hover:bg-brand-sageLight/40 text-xs font-extrabold text-brand-teal flex items-center justify-center gap-1.5 cursor-pointer truncate">
@@ -2071,11 +2265,19 @@
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-[11px] font-extrabold text-brand-ink mb-1">1. Daftar Bahan Baku & Takaran (1 baris per bahan)</label>
-                                <textarea id="new-recipe-ingredients" rows="4" required
-                                    placeholder="Contoh:&#10;- 1 sachet (60g) Bubuk Thai Tea UGIEE&#10;- 100 ml Air panas mendidih&#10;- 30 ml Susu kental manis&#10;- Es batu full cup 18oz"
-                                    class="w-full p-3 rounded-xl border border-brand-sageBorder bg-white text-xs font-medium text-brand-ink focus:outline-none focus:border-brand-teal"></textarea>
+                            <div class="space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="block text-[11px] font-extrabold text-brand-ink">1. Daftar Bahan Baku & Takaran (dari Master Bahan Baku)</label>
+                                    <span class="text-[10px] font-bold text-brand-teal bg-brand-sageLight px-2 py-0.5 rounded-full">1 baris per bahan</span>
+                                </div>
+                                <div id="new-recipe-ingredients-rows" class="space-y-2 max-h-[210px] overflow-y-auto pr-1">
+                                    <!-- Rendered dynamically from db.masterMaterials -->
+                                </div>
+                                <button type="button" onclick="addNewRecipeIngredientRow()"
+                                    class="w-full min-h-[38px] px-3 py-1.5 rounded-xl border border-dashed border-brand-teal bg-white hover:bg-brand-sageLight/40 text-brand-teal text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                                    <span>Tambah Baris Bahan Baku</span>
+                                </button>
                             </div>
                             <div>
                                 <label class="block text-[11px] font-extrabold text-brand-ink mb-1">2. Cara Meracik Minuman (Urutan langkah penyajian)</label>
@@ -2278,11 +2480,13 @@
                     <div>
                         <label class="block text-xs font-extrabold text-brand-ink mb-1">Kategori</label>
                         <select id="edit-menu-cat" class="w-full min-h-[42px] px-2.5 py-2 rounded-xl border border-brand-sageBorder bg-white text-xs font-bold focus:outline-none">
-                            <option value="18oz Signature & Boba">18oz Signature & Boba</option>
-                            <option value="14oz Matcha Series">14oz Matcha Series</option>
-                            <option value="14oz & 8oz Coffee">14oz & 8oz Coffee</option>
-                            <option value="Squeeze, Tea & Energy">Squeeze, Tea & Energy</option>
+                            <option value="Boba Aren">Boba Aren</option>
+                            <option value="Matcha Latte">Matcha Latte</option>
+                            <option value="Es & Hot Kopi">Es & Hot Kopi</option>
+                            <option value="Squeeze & Tea">Squeeze & Tea</option>
                             <option value="Topping">Topping</option>
+                            <option value="Roti & Snack">Roti & Snack</option>
+                            <option value="Ayam Krispy">Ayam Krispy</option>
                         </select>
                     </div>
                     <div>
@@ -2586,10 +2790,13 @@
                      <label class="block text-xs font-extrabold text-brand-ink mb-1">Kategori</label>
                      <select id="edit-recipe-cat" required
                          class="w-full min-h-[42px] px-3 py-2 rounded-xl border border-brand-sageBorder bg-white text-xs font-extrabold text-brand-ink focus:outline-none">
-                         <option value="18oz Signature & Boba">18oz Signature & Boba</option>
-                         <option value="14oz Matcha Series">14oz Matcha Series</option>
-                         <option value="14oz & 8oz Coffee">14oz & 8oz Coffee</option>
-                         <option value="Squeeze, Tea & Energy">Squeeze, Tea & Energy</option>
+                         <option value="Boba Aren">Boba Aren</option>
+                         <option value="Matcha Latte">Matcha Latte</option>
+                         <option value="Es & Hot Kopi">Es & Hot Kopi</option>
+                         <option value="Squeeze & Tea">Squeeze & Tea</option>
+                                <option value="Topping">Topping</option>
+                                <option value="Roti & Snack">Roti & Snack</option>
+                                <option value="Ayam Krispy">Ayam Krispy</option>
                      </select>
                  </div>
                  <div class="sm:col-span-6 flex items-end gap-2">
@@ -3012,55 +3219,133 @@
         ];
 
         const INITIAL_42_MENU_ITEMS = [
-            { id: 'menu_01', name: '18oz - Green Tea', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_02', name: '18oz - Thai Tea', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_03', name: '18oz - BROWN SUGAR', category: '18oz Signature & Boba', price: 15000 },
-            { id: 'menu_04', name: '18oz - KING REGAL', category: '18oz Signature & Boba', price: 15000 },
-            { id: 'menu_05', name: '18oz - Tiramisu', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_06', name: '18oz - Vanilla latte', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_07', name: '18oz - Cappucino', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_08', name: '18oz - Moccacino', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_09', name: '18oz - Summer coco', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_10', name: '18oz - Ovaltine', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_11', name: '18oz - Silverqueen', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_12', name: '18oz - Red queen', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_13', name: '18oz - Oreo party', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_14', name: '18oz - Baby vanilla', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_15', name: '18oz - Buble gum', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_16', name: '18oz - Sweet taro', category: '18oz Signature & Boba', price: 13000 },
-            { id: 'menu_17', name: '14oz - Matcha Milk', category: '14oz Matcha Series', price: 13000 },
-            { id: 'menu_18', name: '14oz - Matcha Boba', category: '14oz Matcha Series', price: 15000 },
-            { id: 'menu_19', name: '14oz - Matcha Cheese', category: '14oz Matcha Series', price: 15000 },
-            { id: 'menu_20', name: '14oz - Matcha Berry (Stroberi)', category: '14oz Matcha Series', price: 15000 },
-            { id: 'menu_21', name: '14oz - Matcha Coklat', category: '14oz Matcha Series', price: 15000 },
-            { id: 'menu_22', name: '14oz - Matcha Kopi (1 Sdt. Kopi)', category: '14oz Matcha Series', price: 15000 },
-            { id: 'menu_23', name: '14oz - Es kopi Americano', category: '14oz & 8oz Coffee', price: 10000 },
-            { id: 'menu_24', name: '14oz - Es Kopi Ugiee Krimi', category: '14oz & 8oz Coffee', price: 13000 },
-            { id: 'menu_25', name: '14oz - Es kopi Ugiee Aren', category: '14oz & 8oz Coffee', price: 13000 },
-            { id: 'menu_26', name: '14oz - Es Kopi Coconut', category: '14oz & 8oz Coffee', price: 15000 },
-            { id: 'menu_27', name: '14oz - Es Kopi Coklat', category: '14oz & 8oz Coffee', price: 15000 },
-            { id: 'menu_28', name: '14oz - Es kopi Boba', category: '14oz & 8oz Coffee', price: 15000 },
-            { id: 'menu_29', name: '8oz - Hot Kopi Krimi', category: '14oz & 8oz Coffee', price: 13000 },
-            { id: 'menu_30', name: '8oz - Hot Kopi Aren', category: '14oz & 8oz Coffee', price: 13000 },
-            { id: 'menu_31', name: '8oz - Hot Kopi Hitam', category: '14oz & 8oz Coffee', price: 10000 },
-            { id: 'menu_32', name: '14oz - Pink Lava UGIEE!', category: 'Squeeze, Tea & Energy', price: 10000 },
-            { id: 'menu_33', name: '18oz - Es Jeruk Peras', category: 'Squeeze, Tea & Energy', price: 10000 },
-            { id: 'menu_34', name: '18oz - Lemon Tea', category: 'Squeeze, Tea & Energy', price: 10000 },
-            { id: 'menu_35', name: '18oz - Squeeze Melon', category: 'Squeeze, Tea & Energy', price: 10000 },
-            { id: 'menu_36', name: '18oz - Squeeze Stroberi', category: 'Squeeze, Tea & Energy', price: 10000 },
-            { id: 'menu_37', name: '18oz - Es Teh Ijo Thailand', category: 'Squeeze, Tea & Energy', price: 10000 },
-            { id: 'menu_38', name: '18oz - Es Teh Original', category: 'Squeeze, Tea & Energy', price: 5000 },
-            { id: 'menu_39', name: '14oz - Extra Joss Susu', category: 'Squeeze, Tea & Energy', price: 8000 },
-            { id: 'menu_40', name: '14oz - Kuku Bima E Susu', category: 'Squeeze, Tea & Energy', price: 8000 },
+            { id: 'menu_01', name: '18oz - Green Tea', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_02', name: '18oz - Thai Tea', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_03', name: '18oz - BROWN SUGAR', category: 'Boba Aren', price: 15000 },
+            { id: 'menu_04', name: '18oz - KING REGAL', category: 'Boba Aren', price: 15000 },
+            { id: 'menu_05', name: '18oz - Tiramisu', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_06', name: '18oz - Vanilla latte', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_07', name: '18oz - Cappucino', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_08', name: '18oz - Moccacino', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_09', name: '18oz - Summer coco', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_10', name: '18oz - Ovaltine', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_11', name: '18oz - Silverqueen', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_12', name: '18oz - Red queen', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_13', name: '18oz - Oreo party', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_14', name: '18oz - Baby vanilla', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_15', name: '18oz - Buble gum', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_16', name: '18oz - Sweet taro', category: 'Boba Aren', price: 13000 },
+            { id: 'menu_17', name: '14oz - Matcha Milk', category: 'Matcha Latte', price: 13000 },
+            { id: 'menu_18', name: '14oz - Matcha Boba', category: 'Matcha Latte', price: 15000 },
+            { id: 'menu_19', name: '14oz - Matcha Cheese', category: 'Matcha Latte', price: 15000 },
+            { id: 'menu_20', name: '14oz - Matcha Berry (Stroberi)', category: 'Matcha Latte', price: 15000 },
+            { id: 'menu_21', name: '14oz - Matcha Coklat', category: 'Matcha Latte', price: 15000 },
+            { id: 'menu_22', name: '14oz - Matcha Kopi (1 Sdt. Kopi)', category: 'Matcha Latte', price: 15000 },
+            { id: 'menu_23', name: '14oz - Es kopi Americano', category: 'Es & Hot Kopi', price: 10000 },
+            { id: 'menu_24', name: '14oz - Es Kopi Ugiee Krimi', category: 'Es & Hot Kopi', price: 13000 },
+            { id: 'menu_25', name: '14oz - Es kopi Ugiee Aren', category: 'Es & Hot Kopi', price: 13000 },
+            { id: 'menu_26', name: '14oz - Es Kopi Coconut', category: 'Es & Hot Kopi', price: 15000 },
+            { id: 'menu_27', name: '14oz - Es Kopi Coklat', category: 'Es & Hot Kopi', price: 15000 },
+            { id: 'menu_28', name: '14oz - Es kopi Boba', category: 'Es & Hot Kopi', price: 15000 },
+            { id: 'menu_29', name: '8oz - Hot Kopi Krimi', category: 'Es & Hot Kopi', price: 13000 },
+            { id: 'menu_30', name: '8oz - Hot Kopi Aren', category: 'Es & Hot Kopi', price: 13000 },
+            { id: 'menu_31', name: '8oz - Hot Kopi Hitam', category: 'Es & Hot Kopi', price: 10000 },
+            { id: 'menu_32', name: '14oz - Pink Lava UGIEE!', category: 'Squeeze & Tea', price: 10000 },
+            { id: 'menu_33', name: '18oz - Es Jeruk Peras', category: 'Squeeze & Tea', price: 10000 },
+            { id: 'menu_34', name: '18oz - Lemon Tea', category: 'Squeeze & Tea', price: 10000 },
+            { id: 'menu_35', name: '18oz - Squeeze Melon', category: 'Squeeze & Tea', price: 10000 },
+            { id: 'menu_36', name: '18oz - Squeeze Stroberi', category: 'Squeeze & Tea', price: 10000 },
+            { id: 'menu_37', name: '18oz - Es Teh Ijo Thailand', category: 'Squeeze & Tea', price: 10000 },
+            { id: 'menu_38', name: '18oz - Es Teh Original', category: 'Squeeze & Tea', price: 5000 },
+            { id: 'menu_39', name: '14oz - Extra Joss Susu', category: 'Squeeze & Tea', price: 8000 },
+            { id: 'menu_40', name: '14oz - Kuku Bima E Susu', category: 'Squeeze & Tea', price: 8000 },
             { id: 'menu_41', name: 'Topping Extra BOBA Aren', category: 'Topping', price: 3000 },
             { id: 'menu_42', name: 'Topping Cheese Cream Vanila', category: 'Topping', price: 5000 }
         ];
+
+
+        const MENU_CATEGORIES = [
+            'Boba Aren',
+            'Matcha Latte',
+            'Es & Hot Kopi',
+            'Squeeze & Tea',
+            'Topping',
+            'Roti & Snack',
+            'Ayam Krispy'
+        ];
+
+        const CATEGORY_ALIAS_MAP = {
+            '18oz Signature & Boba': 'Boba Aren',
+            '14oz Matcha Series': 'Matcha Latte',
+            '14oz & 8oz Coffee': 'Es & Hot Kopi',
+            'Squeeze, Tea & Energy': 'Squeeze & Tea',
+            'Topping': 'Topping',
+            'Roti & Snack': 'Roti & Snack',
+            'Ayam Krispy': 'Ayam Krispy'
+        };
+
+        function normalizeMenuCategory(cat) {
+            const raw = String(cat || '').trim();
+            if (CATEGORY_ALIAS_MAP[raw]) return CATEGORY_ALIAS_MAP[raw];
+            const lower = raw.toLowerCase();
+            if (lower.includes('boba') || lower.includes('18oz signature')) return 'Boba Aren';
+            if (lower.includes('matcha')) return 'Matcha Latte';
+            if (lower.includes('kopi') || lower.includes('coffee')) return 'Es & Hot Kopi';
+            if (lower.includes('squeeze') || lower.includes('tea')) return 'Squeeze & Tea';
+            if (lower.includes('topping')) return 'Topping';
+            if (lower.includes('roti') || lower.includes('snack')) return 'Roti & Snack';
+            if (lower.includes('ayam') || lower.includes('krispy') || lower.includes('crispy')) return 'Ayam Krispy';
+            return raw || 'Boba Aren';
+        }
+
+        function syncAllMenuCategoriesData(targetDb) {
+            if (!targetDb || typeof targetDb !== 'object') return;
+            if (Array.isArray(targetDb.menuItems)) {
+                targetDb.menuItems.forEach(item => {
+                    if (item && item.category !== undefined) {
+                        item.category = normalizeMenuCategory(item.category);
+                    }
+                });
+            }
+            if (Array.isArray(targetDb.recipes)) {
+                targetDb.recipes.forEach(rec => {
+                    if (rec && rec.category !== undefined) {
+                        rec.category = normalizeMenuCategory(rec.category);
+                    }
+                });
+            }
+            if (Array.isArray(targetDb.masterMaterials)) {
+                targetDb.masterMaterials.forEach(mat => {
+                    if (mat && mat.category !== undefined) {
+                        mat.category = normalizeMenuCategory(mat.category);
+                    }
+                });
+            }
+            if (targetDb.outletSales && typeof targetDb.outletSales === 'object') {
+                Object.values(targetDb.outletSales).forEach(dateMap => {
+                    if (!dateMap || typeof dateMap !== 'object') return;
+                    Object.values(dateMap).forEach(salesObj => {
+                        if (salesObj && Array.isArray(salesObj.posTransactions)) {
+                            salesObj.posTransactions.forEach(trx => {
+                                if (Array.isArray(trx.items)) {
+                                    trx.items.forEach(it => {
+                                        if (it && it.category !== undefined) {
+                                            it.category = normalizeMenuCategory(it.category);
+                                        }
+                                    });
+                                }
+                            });
+                        }
+                    });
+                });
+            }
+        }
 
         const DEFAULT_RECIPES = [
             {
                 id: 'rec_default_1',
                 name: '18oz - Green Tea Signature UGIEE!',
-                category: '18oz Signature & Boba',
+                category: 'Boba Aren',
                 image: 'https://placehold.co/600x400/15987E/FFFFFF?text=18oz+Green+Tea+UGIEE',
                 ingredients: [
                     '1 sachet (65g) Bubuk Green Tea UGIEE!',
@@ -3080,7 +3365,7 @@
             {
                 id: 'rec_default_2',
                 name: '18oz - BROWN SUGAR BOBA',
-                category: '18oz Signature & Boba',
+                category: 'Boba Aren',
                 image: 'https://placehold.co/600x400/F7A928/172622?text=18oz+Brown+Sugar+Boba',
                 ingredients: [
                     '1 sachet (70g) Bubuk B. SUGAR REGAL / Brown Sugar',
@@ -3098,7 +3383,7 @@
             {
                 id: 'rec_default_3',
                 name: '14oz - Matcha Cheese Cream',
-                category: '14oz Matcha Series',
+                category: 'Matcha Latte',
                 image: 'https://placehold.co/600x400/0F7A65/FFFFFF?text=14oz+Matcha+Cheese',
                 ingredients: [
                     '1 sachet (40g) Premix Matcha UGIEE!',
@@ -3261,6 +3546,7 @@
                     parsed.announcements = [];
                 }
 
+                syncAllMenuCategoriesData(parsed);
                 return parsed;
             } catch (e) {
                 return buildDefaultDatabase();
@@ -5240,6 +5526,7 @@
         }
 
         function renderEmployeeOutletSales() {
+            if (activeSalesCategory !== "ALL" && activeSalesCategory !== "SOLD_ONLY") activeSalesCategory = normalizeMenuCategory(activeSalesCategory);
             if (!currentSession || currentSession.role !== 'employee') return;
             const emp = getEmployeeUser(currentSession.employeeId);
             const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
@@ -5407,7 +5694,7 @@
             if (!listEl) return;
             const list = getOutletExpensesList(activeDateKey, emp.outletId);
             if (list.length === 0) {
-                listEl.innerHTML = `<div class="p-4 text-center text-xs font-bold text-gray-400 bg-brand-sageBg/40 rounded-2xl">Belum ada pengeluaran kas kecil hari ini.</div>`;
+                listEl.innerHTML = `<div class="p-4 text-center text-xs font-bold text-gray-400 bg-brand-sageBg/40 rounded-2xl">${isMonthly ? "Belum ada pengeluaran kas kecil bulan ini." : "Belum ada pengeluaran kas kecil hari ini."}</div>`;
                 return;
             }
             listEl.innerHTML = list.map(x => `
@@ -5455,6 +5742,7 @@
         };
 
         function renderEmployeeRecipes() {
+            if (activeRecipeCategory !== "ALL") activeRecipeCategory = normalizeMenuCategory(activeRecipeCategory);
             const recipes = Array.isArray(db.recipes) ? db.recipes : [];
             const badge = document.getElementById('emp-recipes-count-badge');
             if (badge) badge.textContent = `${recipes.length} Resep Tersedia`;
@@ -5784,19 +6072,112 @@
             }
         }
 
+        let ownerSalesPeriodMode = 'date';
+        let ownerCashPeriodMode = 'date';
+
+        function getOwnerDateKeysForFilter(mode, dateInputId, monthInputId) {
+            const dEl = document.getElementById(dateInputId);
+            const mEl = document.getElementById(monthInputId);
+            const fallbackDate = activeDateKey || new Date().toISOString().slice(0, 10);
+            if (dEl && !dEl.value) dEl.value = fallbackDate;
+            if (mEl && !mEl.value) mEl.value = fallbackDate.slice(0, 7);
+
+            if (mode === 'month') {
+                const monthPrefix = (mEl?.value || fallbackDate.slice(0, 7)) + '-';
+                const keys = new Set();
+                if (db.outletSales) {
+                    Object.keys(db.outletSales).forEach(k => { if (k.startsWith(monthPrefix)) keys.add(k); });
+                }
+                if (db.outletExpenses) {
+                    Object.keys(db.outletExpenses).forEach(k => { if (k.startsWith(monthPrefix)) keys.add(k); });
+                }
+                return Array.from(keys).sort();
+            }
+            return [dEl?.value || fallbackDate];
+        }
+
+        function setOwnerSalesPeriodMode(mode) {
+            ownerSalesPeriodMode = mode === 'month' ? 'month' : 'date';
+            const btnD = document.getElementById('owner-sales-mode-date');
+            const btnM = document.getElementById('owner-sales-mode-month');
+            const inpD = document.getElementById('owner-sales-date-filter');
+            const inpM = document.getElementById('owner-sales-month-filter');
+            const activeCls = ['bg-brand-teal', 'text-white'];
+            const inactiveCls = ['text-brand-ink', 'hover:bg-white/70'];
+            if (btnD && btnM) {
+                if (ownerSalesPeriodMode === 'month') {
+                    btnM.classList.add(...activeCls); btnM.classList.remove(...inactiveCls);
+                    btnD.classList.remove(...activeCls); btnD.classList.add(...inactiveCls);
+                } else {
+                    btnD.classList.add(...activeCls); btnD.classList.remove(...inactiveCls);
+                    btnM.classList.remove(...activeCls); btnM.classList.add(...inactiveCls);
+                }
+            }
+            if (inpD) inpD.classList.toggle('hidden', ownerSalesPeriodMode === 'month');
+            if (inpM) inpM.classList.toggle('hidden', ownerSalesPeriodMode !== 'month');
+            renderOwnerSalesRecap();
+        }
+
+        function setOwnerCashPeriodMode(mode) {
+            ownerCashPeriodMode = mode === 'month' ? 'month' : 'date';
+            const btnD = document.getElementById('owner-cash-mode-date');
+            const btnM = document.getElementById('owner-cash-mode-month');
+            const inpD = document.getElementById('owner-cash-date-filter');
+            const inpM = document.getElementById('owner-cash-month-filter');
+            const activeCls = ['bg-brand-teal', 'text-white'];
+            const inactiveCls = ['text-brand-ink', 'hover:bg-white/70'];
+            if (btnD && btnM) {
+                if (ownerCashPeriodMode === 'month') {
+                    btnM.classList.add(...activeCls); btnM.classList.remove(...inactiveCls);
+                    btnD.classList.remove(...activeCls); btnD.classList.add(...inactiveCls);
+                } else {
+                    btnD.classList.add(...activeCls); btnD.classList.remove(...inactiveCls);
+                    btnM.classList.remove(...activeCls); btnM.classList.add(...inactiveCls);
+                }
+            }
+            if (inpD) inpD.classList.toggle('hidden', ownerCashPeriodMode === 'month');
+            if (inpM) inpM.classList.toggle('hidden', ownerCashPeriodMode !== 'month');
+            renderOwnerCashRecap();
+        }
+
         function renderOwnerSalesRecap() {
             const filterOutlet = document.getElementById('owner-sales-outlet-filter')?.value || 'ALL';
             const masterOutlet = document.getElementById('owner-master-menu-outlet')?.value || OUTLETS[0].id;
+            const targetDateKeys = getOwnerDateKeysForFilter(ownerSalesPeriodMode, 'owner-sales-date-filter', 'owner-sales-month-filter');
+            const periodLabel = ownerSalesPeriodMode === 'month'
+                ? `bulan ${document.getElementById('owner-sales-month-filter')?.value || ''}`
+                : `tanggal ${targetDateKeys[0] || ''}`;
+
+            const selectedOutletObj = OUTLETS.find(o => o.id === filterOutlet);
+            const selectedOutletLabel = filterOutlet === 'ALL'
+                ? 'Semua Outlet (8 Cabang)'
+                : (selectedOutletObj ? selectedOutletObj.name : filterOutlet);
+
+            const outletBadgeEl = document.getElementById('owner-sales-selected-outlet-badge');
+            if (outletBadgeEl) {
+                outletBadgeEl.textContent = selectedOutletLabel;
+            }
+
+            const subEl = document.getElementById('owner-sales-recap-subtitle');
+            if (subEl) {
+                subEl.textContent = `Ringkasan cup terjual & omset per varian menu (${selectedOutletLabel} • ${periodLabel}).`;
+            }
 
             const cards = document.getElementById('owner-sales-outlet-cards');
             if (cards) {
                 cards.innerHTML = OUTLETS.map(o => {
-                    const tot = getOutletSalesTotals(activeDateKey, o.id);
+                    let totalRevenue = 0;
+                    let totalCups = 0;
+                    targetDateKeys.forEach(dk => {
+                        const tot = getOutletSalesTotals(dk, o.id);
+                        totalRevenue += Number(tot.totalRevenue) || 0;
+                        totalCups += Number(tot.totalCups) || 0;
+                    });
                     return `
                         <div class="bg-white p-3.5 rounded-2xl border border-brand-sageBorder card-shadow">
                             <div class="text-xs font-extrabold text-brand-ink truncate">${escapeHtml(o.name)}</div>
-                            <div class="text-base font-black text-brand-teal mt-1 tabular-nums">${formatRupiah(tot.totalRevenue)}</div>
-                            <div class="text-[11px] font-bold text-gray-500">${tot.totalCups} Cup terjual</div>
+                            <div class="text-base font-black text-brand-teal mt-1 tabular-nums">${formatRupiah(totalRevenue)}</div>
+                            <div class="text-[11px] font-bold text-gray-500">${totalCups} Cup terjual</div>
                         </div>
                     `;
                 }).join('');
@@ -5807,18 +6188,21 @@
                 const agg = {};
                 OUTLETS.forEach(o => {
                     if (filterOutlet !== 'ALL' && o.id !== filterOutlet) return;
-                    const sales = getOrInitOutletSales(activeDateKey, o.id);
-                    getMenuItemsForOutlet(o.id).forEach(item => {
-                        const qty = Number(sales.entries?.[item.id]) || 0;
-                        if (qty <= 0) return;
-                        if (!agg[item.name]) agg[item.name] = { qty: 0, rev: 0 };
-                        agg[item.name].qty += qty;
-                        agg[item.name].rev += qty * (Number(item.price) || 0);
+                    const menuItems = getMenuItemsForOutlet(o.id);
+                    targetDateKeys.forEach(dk => {
+                        const sales = getOrInitOutletSales(dk, o.id);
+                        menuItems.forEach(item => {
+                            const qty = Number(sales.entries?.[item.id]) || 0;
+                            if (qty <= 0) return;
+                            if (!agg[item.name]) agg[item.name] = { qty: 0, rev: 0 };
+                            agg[item.name].qty += qty;
+                            agg[item.name].rev += qty * (Number(item.price) || 0);
+                        });
                     });
                 });
                 const entries = Object.entries(agg).sort((a, b) => b[1].rev - a[1].rev);
                 recapList.innerHTML = entries.length === 0
-                    ? `<div class="p-6 text-center text-xs font-bold text-gray-400 bg-brand-sageBg/40 rounded-2xl">Belum ada penjualan menu yang tercatat pada tanggal ini.</div>`
+                    ? `<div class="p-6 text-center text-xs font-bold text-gray-400 bg-brand-sageBg/40 rounded-2xl">Belum ada penjualan menu yang tercatat pada ${ownerSalesPeriodMode === 'month' ? 'bulan ini' : 'tanggal ini'}.</div>`
                     : entries.map(([name, d]) => {
                         const encodedName = encodeURIComponent(name);
                         return `
@@ -5977,7 +6361,7 @@
         function handleOwnerAddMenuItem(event) {
             event.preventDefault();
             const name = (document.getElementById('owner-new-menu-name')?.value || '').trim();
-            const category = document.getElementById('owner-new-menu-cat')?.value || '18oz Signature & Boba';
+            const category = document.getElementById('owner-new-menu-cat')?.value || 'Boba Aren';
             const price = Math.max(0, Number(document.getElementById('owner-new-menu-price')?.value) || 0);
             const allOutlets = !!document.getElementById('owner-new-menu-all-outlets')?.checked;
             const targetOutlet = document.getElementById('owner-master-menu-outlet')?.value || OUTLETS[0].id;
@@ -6159,7 +6543,7 @@
             document.getElementById('edit-menu-id').value = menuId;
             document.getElementById('edit-menu-outlet-id').value = outletId;
             document.getElementById('edit-menu-name').value = item.name || '';
-            document.getElementById('edit-menu-cat').value = item.category || '18oz Signature & Boba';
+            document.getElementById('edit-menu-cat').value = item.category || 'Boba Aren';
             document.getElementById('edit-menu-price').value = cfg.price;
             const imgInput = document.getElementById('edit-menu-image-url');
             if (imgInput) imgInput.value = item.imageUrl || '';
@@ -6294,13 +6678,108 @@
             }
         }
 
+        function getMasterMaterialsForRecipeSelect() {
+            return Array.isArray(db.masterMaterials) ? db.masterMaterials : [];
+        }
+
+        function buildRecipeMaterialOptionsHtml(selectedId = '') {
+            const mats = getMasterMaterialsForRecipeSelect();
+            const opts = ['<option value="">-- Pilih Bahan Baku --</option>'];
+            mats.forEach(m => {
+                const isSel = m.id === selectedId ? 'selected' : '';
+                opts.push(`<option value="${escapeHtml(m.id)}" data-unit="${escapeHtml(m.unit || '')}" ${isSel}>${escapeHtml(m.name)} (${escapeHtml(m.unit || '')})</option>`);
+            });
+            return opts.join('');
+        }
+
+        window.updateNewRecipeRowUnit = function (selectEl) {
+            const row = selectEl?.closest('.new-recipe-ing-row');
+            if (!row) return;
+            const opt = selectEl.options[selectEl.selectedIndex];
+            const unit = opt ? (opt.getAttribute('data-unit') || '-') : '-';
+            const badge = row.querySelector('.new-recipe-ing-unit');
+            if (badge) badge.textContent = unit || '-';
+        };
+
+        window.addNewRecipeIngredientRow = function (matId = '', qty = '') {
+            const container = document.getElementById('new-recipe-ingredients-rows');
+            if (!container) return;
+            const row = document.createElement('div');
+            row.className = 'new-recipe-ing-row flex items-center gap-1.5 bg-white p-2 rounded-xl border border-brand-sageBorder';
+            const mats = getMasterMaterialsForRecipeSelect();
+            const matchedMat = mats.find(m => m.id === matId);
+            const initialUnit = matchedMat ? (matchedMat.unit || '-') : '-';
+
+            row.innerHTML = `
+                <select onchange="updateNewRecipeRowUnit(this)"
+                    class="new-recipe-ing-select flex-1 min-w-0 min-h-[38px] px-2.5 py-1.5 rounded-lg border border-brand-sageBorder bg-brand-sageBg/40 focus:bg-white focus:border-brand-teal text-xs font-bold text-brand-ink focus:outline-none">
+                    ${buildRecipeMaterialOptionsHtml(matId)}
+                </select>
+                <input type="number" inputmode="decimal" min="0" step="any" placeholder="Takaran" value="${escapeHtml(qty)}"
+                    class="new-recipe-ing-qty w-20 min-h-[38px] px-2 py-1.5 rounded-lg border border-brand-sageBorder bg-white focus:border-brand-teal text-xs font-black text-center text-brand-ink focus:outline-none">
+                <span class="new-recipe-ing-unit text-[10px] font-extrabold text-brand-teal bg-brand-sageLight px-2 py-1.5 rounded-lg min-w-[34px] text-center shrink-0">${escapeHtml(initialUnit)}</span>
+                <button type="button" onclick="removeNewRecipeIngredientRow(this)" title="Hapus baris"
+                    class="w-8 h-8 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 flex items-center justify-center shrink-0 transition">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            `;
+            container.appendChild(row);
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                try { window.lucide.createIcons(); } catch (e) {}
+            }
+        };
+
+        window.removeNewRecipeIngredientRow = function (btnEl) {
+            const container = document.getElementById('new-recipe-ingredients-rows');
+            if (!container) return;
+            const row = btnEl?.closest('.new-recipe-ing-row');
+            if (row && container.children.length > 1) {
+                row.remove();
+            } else if (row) {
+                const sel = row.querySelector('.new-recipe-ing-select');
+                const qty = row.querySelector('.new-recipe-ing-qty');
+                const unit = row.querySelector('.new-recipe-ing-unit');
+                if (sel) sel.value = '';
+                if (qty) qty.value = '';
+                if (unit) unit.textContent = '-';
+            }
+        };
+
+        function resetNewRecipeIngredientRows() {
+            const container = document.getElementById('new-recipe-ingredients-rows');
+            if (!container) return;
+            container.innerHTML = '';
+            window.addNewRecipeIngredientRow();
+        }
+
         function handleOwnerAddRecipe(event) {
             event.preventDefault();
             const name = (document.getElementById('new-recipe-name')?.value || '').trim();
-            const category = document.getElementById('new-recipe-cat')?.value || '18oz Signature & Boba';
-            const ingredients = (document.getElementById('new-recipe-ingredients')?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
+            const category = document.getElementById('new-recipe-cat')?.value || 'Boba Aren';
             const steps = (document.getElementById('new-recipe-steps')?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
             if (!name) return;
+
+            const mats = getMasterMaterialsForRecipeSelect();
+            const matMap = Object.fromEntries(mats.map(m => [m.id, m]));
+            const rows = document.querySelectorAll('#new-recipe-ingredients-rows .new-recipe-ing-row');
+            const ingredients = [];
+            const ingredientItems = [];
+
+            rows.forEach(row => {
+                const matId = (row.querySelector('.new-recipe-ing-select')?.value || '').trim();
+                const qtyVal = Number(row.querySelector('.new-recipe-ing-qty')?.value);
+                if (!matId || !qtyVal || qtyVal <= 0) return;
+                const mat = matMap[matId];
+                if (!mat) return;
+                const unit = mat.unit || '';
+                ingredients.push(`${qtyVal} ${unit} ${mat.name}`.trim());
+                ingredientItems.push({ matId: mat.id, name: mat.name, qty: qtyVal, unit });
+            });
+
+            if (ingredients.length === 0) {
+                showToast('Pilih minimal 1 bahan baku dan isi jumlah takarannya!', 'warning');
+                return;
+            }
 
             if (!Array.isArray(db.recipes)) db.recipes = [];
             db.recipes.unshift({
@@ -6309,13 +6788,17 @@
                 category,
                 image: pendingNewRecipePhotoDataUrl || `https://placehold.co/600x360/15987E/FFFFFF?text=${encodeURIComponent(name.slice(0, 20))}`,
                 ingredients,
+                ingredientItems,
                 steps
             });
             pendingNewRecipePhotoDataUrl = null;
             saveDatabase();
             event.target.reset();
+            resetNewRecipeIngredientRows();
             const prev = document.getElementById('new-recipe-photo-preview');
             if (prev) prev.classList.add('hidden');
+            const lbl = document.getElementById('new-recipe-photo-label');
+            if (lbl) lbl.textContent = 'Upload Foto Minuman';
             renderOwnerRecipesMaster();
             showToast('Resep baru berhasil disimpan!');
         }
@@ -6352,7 +6835,7 @@
          document.getElementById('edit-recipe-id').value = recipe.id;
          document.getElementById('edit-recipe-existing-photo').value = recipe.image || '';
          document.getElementById('edit-recipe-name').value = recipe.name || '';
-         document.getElementById('edit-recipe-cat').value = recipe.category || '18oz Signature & Boba';
+         document.getElementById('edit-recipe-cat').value = recipe.category || 'Boba Aren';
          document.getElementById('edit-recipe-ingredients').value = (recipe.ingredients || []).join('\n');
          document.getElementById('edit-recipe-steps').value = (recipe.steps || []).join('\n');
 
@@ -6385,7 +6868,7 @@
          if (!recipe) return;
 
          const name = (document.getElementById('edit-recipe-name')?.value || '').trim();
-         const category = document.getElementById('edit-recipe-cat')?.value || '18oz Signature & Boba';
+         const category = document.getElementById('edit-recipe-cat')?.value || 'Boba Aren';
          const ingredients = (document.getElementById('edit-recipe-ingredients')?.value || '')
              .split('\n').map(s => s.trim()).filter(Boolean);
          const steps = (document.getElementById('edit-recipe-steps')?.value || '')
@@ -6413,6 +6896,10 @@
          showToast('Resep berhasil diperbarui & disinkronkan!');
      };
         function renderOwnerRecipesMaster() {
+            const ingRowsContainer = document.getElementById('new-recipe-ingredients-rows');
+            if (ingRowsContainer && ingRowsContainer.children.length === 0) {
+                resetNewRecipeIngredientRows();
+            }
             const list = Array.isArray(db.recipes) ? db.recipes : [];
             const cnt = document.getElementById('owner-recipes-total-count');
             if (cnt) cnt.textContent = list.length;
@@ -7158,6 +7645,32 @@
             }
 
             // Rekap Kas Kecil & Rincian Pembayaran POS per Outlet (Gaya Pengeluaran & Kas Kecil Outlet)
+            if (typeof renderOwnerCashRecap === 'function') renderOwnerCashRecap();
+        }
+
+        window.refreshOwnerCashRecapFromSalesFilter = function () {
+            const filterOutlet = document.getElementById('owner-sales-outlet-filter')?.value || 'ALL';
+            const selectedOutletObj = OUTLETS.find(o => o.id === filterOutlet);
+            const outletLabel = filterOutlet === 'ALL'
+                ? 'Semua Outlet (8 Cabang)'
+                : (selectedOutletObj ? selectedOutletObj.name : filterOutlet);
+            const targetDateKeys = getOwnerDateKeysForFilter(ownerSalesPeriodMode, 'owner-sales-date-filter', 'owner-sales-month-filter');
+            const periodLabel = ownerSalesPeriodMode === 'month'
+                ? `bulan ${document.getElementById('owner-sales-month-filter')?.value || ''}`
+                : `tanggal ${targetDateKeys[0] || ''}`;
+
+            if (typeof renderOwnerCashRecap === 'function') {
+                renderOwnerCashRecap();
+            }
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+            if (typeof showToast === 'function') {
+                showToast(`Data disegarkan: ${outletLabel} (${periodLabel})`);
+            }
+        };
+
+        function renderOwnerCashRecap() {
             const cashWrap = document.getElementById('owner-cash-recap-list');
             if (cashWrap) {
                 const pmMeta = [
@@ -7168,92 +7681,84 @@
                     { key: 'ShopeeFood', label: '🧡 ShopeeFood', cls: 'bg-orange-50/70 border-orange-200 text-orange-900' }
                 ];
 
-                cashWrap.innerHTML = (Array.isArray(OUTLETS) ? OUTLETS : []).map(o => {
-                    const salesObj = (typeof getOrInitOutletSales === 'function') ? getOrInitOutletSales(activeDateKey, o.id) : {};
-                    const gross = (typeof getOutletSalesTotals === 'function') ? (Number(getOutletSalesTotals(activeDateKey, o.id)?.totalRevenue) || 0) : 0;
-                    const exp = (typeof getOutletTotalExpenses === 'function') ? (Number(getOutletTotalExpenses(activeDateKey, o.id)) || 0) : 0;
-                    const net = gross - exp;
+                const selectedOutlet = document.getElementById('owner-sales-outlet-filter')?.value || 'ALL';
+                const targetDateKeys = getOwnerDateKeysForFilter(ownerSalesPeriodMode, 'owner-sales-date-filter', 'owner-sales-month-filter');
+                const isMonthly = ownerSalesPeriodMode === 'month';
+                const periodLabel = isMonthly
+                    ? `bulan ${document.getElementById('owner-sales-month-filter')?.value || ''}`
+                    : `tanggal ${targetDateKeys[0] || ''}`;
+                const filteredOutlets = (Array.isArray(OUTLETS) ? OUTLETS : []).filter(o => selectedOutlet === 'ALL' || o.id === selectedOutlet);
+                const outletLabel = selectedOutlet === 'ALL'
+                    ? 'semua outlet'
+                    : (filteredOutlets[0]?.name || selectedOutlet);
+                const subCashEl = document.getElementById('owner-cash-recap-subtitle');
+                if (subCashEl) {
+                    subCashEl.textContent = `Omset Kotor, Pengeluaran Kas Kecil & Saldo Kas Bersih untuk ${outletLabel} (${periodLabel}).`;
+                }
 
-                    const posTrxList = Array.isArray(salesObj?.posTransactions) ? salesObj.posTransactions : [];
-                    const pmTotals = { Cash: 0, QRIS: 0, Transfer: 0, GrabFood: 0, ShopeeFood: 0 };
-                    const pmCounts = { Cash: 0, QRIS: 0, Transfer: 0, GrabFood: 0, ShopeeFood: 0 };
-                    posTrxList.forEach(trx => {
-                        const rawM = String(trx?.paymentMethod || 'Cash').toLowerCase();
-                        const m = rawM.includes('qris') ? 'QRIS'
-                            : rawM.includes('transfer') ? 'Transfer'
-                            : rawM.includes('grab') ? 'GrabFood'
-                            : rawM.includes('shopee') ? 'ShopeeFood'
-                            : 'Cash';
-                        pmTotals[m] += Number(trx?.total) || 0;
-                        pmCounts[m] += 1;
+                let gross = 0;
+                let exp = 0;
+                const pmTotals = { Cash: 0, QRIS: 0, Transfer: 0, GrabFood: 0, ShopeeFood: 0 };
+                const pmCounts = { Cash: 0, QRIS: 0, Transfer: 0, GrabFood: 0, ShopeeFood: 0 };
+
+                filteredOutlets.forEach(o => {
+                    targetDateKeys.forEach(dk => {
+                        const salesObj = (typeof getOrInitOutletSales === 'function') ? getOrInitOutletSales(dk, o.id) : {};
+                        gross += (typeof getOutletSalesTotals === 'function') ? (Number(getOutletSalesTotals(dk, o.id)?.totalRevenue) || 0) : 0;
+                        exp += (typeof getOutletTotalExpenses === 'function') ? (Number(getOutletTotalExpenses(dk, o.id)) || 0) : 0;
+
+                        const posTrxList = Array.isArray(salesObj?.posTransactions) ? salesObj.posTransactions : [];
+                        posTrxList.forEach(trx => {
+                            const rawM = String(trx?.paymentMethod || 'Cash').toLowerCase();
+                            const m = rawM.includes('qris') ? 'QRIS'
+                                : rawM.includes('transfer') ? 'Transfer'
+                                : rawM.includes('grab') ? 'GrabFood'
+                                : rawM.includes('shopee') ? 'ShopeeFood'
+                                : 'Cash';
+                            pmTotals[m] += Number(trx?.total) || 0;
+                            pmCounts[m] += 1;
+                        });
                     });
+                });
 
-                    const cashNetDrawer = (pmTotals.Cash || 0) - exp;
-                    const expList = (typeof getOutletExpensesList === 'function') ? (getOutletExpensesList(activeDateKey, o.id) || []) : [];
+                const net = gross - exp;
+                const cashNetDrawer = (pmTotals.Cash || 0) - exp;
 
-                    const pmChipsHtml = pmMeta.map(pm => `
-                        <div class="p-3 rounded-xl border ${pm.cls}">
-                            <div class="text-[11px] font-bold opacity-90 truncate">${pm.label}</div>
-                            <div class="text-sm font-black tabular-nums mt-0.5 truncate">${formatRupiah(pmTotals[pm.key] || 0)}</div>
-                            <div class="text-[11px] font-medium opacity-75">${pmCounts[pm.key] || 0} transaksi</div>
+                const pmChipsHtml = pmMeta.map(pm => `
+                    <div class="p-3 rounded-xl border ${pm.cls}">
+                        <div class="text-[11px] font-bold opacity-90 truncate">${pm.label}</div>
+                        <div class="text-sm font-black tabular-nums mt-0.5 truncate">${formatRupiah(pmTotals[pm.key] || 0)}</div>
+                        <div class="text-[11px] font-medium opacity-75">${pmCounts[pm.key] || 0} transaksi</div>
+                    </div>
+                `).join('');
+
+                // Menyatu langsung di dalam bagian Rekap Pengeluaran & Setoran Bersih 8 Outlet (tanpa bagian dalam bagian)
+                cashWrap.innerHTML = `
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="rounded-xl border border-gray-200 bg-brand-sageBg/40 p-3.5">
+                            <div class="text-[11px] font-semibold text-gray-500">Omset Kotor</div>
+                            <div class="text-lg font-black text-brand-ink tabular-nums mt-0.5">${formatRupiah(gross)}</div>
                         </div>
-                    `).join('');
-
-                    const expItemsHtml = expList.length > 0
-                        ? `<div class="space-y-1.5">
-                            ${expList.map(x => `
-                                <div class="flex items-center justify-between gap-2 text-xs bg-red-50/50 border border-red-100 rounded-xl px-3 py-2">
-                                    <span class="font-bold text-brand-ink truncate">${escapeHtml(x.desc || '-')} <span class="text-gray-500 font-semibold">(${escapeHtml(x.category || 'Kas Kecil')}${x.at ? ` • ${escapeHtml(x.at)}` : ''})</span></span>
-                                    <span class="font-black text-red-600 tabular-nums shrink-0">-${formatRupiah(x.amount || 0)}</span>
-                                </div>
-                            `).join('')}
-                        </div>`
-                        : `<div class="text-center text-xs font-medium text-gray-400 bg-gray-50 border border-gray-100 rounded-xl py-3">Belum ada pengeluaran kas kecil hari ini.</div>`;
-
-                    return `
-                        <div class="p-4 sm:p-5 rounded-2xl border border-brand-sageBorder bg-white space-y-3.5 shadow-sm">
-                            <div class="flex flex-wrap items-start justify-between gap-2">
-                                <div>
-                                    <h4 class="font-extrabold text-sm sm:text-base text-brand-ink flex items-center gap-2">
-                                        <span class="text-brand-teal">▭</span>
-                                        <span>Pengeluaran &amp; Kas Kecil Outlet</span>
-                                    </h4>
-                                    <p class="text-[11px] text-gray-500 mt-0.5">Ringkasan operasional harian (es batu, galon, gas, dll) &amp; setoran bersih dari akun karyawan.</p>
-                                </div>
-                                <span class="text-[11px] font-extrabold px-3 py-1 rounded-full bg-emerald-50 text-brand-teal border border-emerald-200">${escapeHtml(o.name)}</span>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                                <div class="rounded-xl border border-gray-200 bg-white p-3.5">
-                                    <div class="text-[11px] font-semibold text-gray-500">Omset Kotor</div>
-                                    <div class="text-lg font-black text-brand-ink tabular-nums mt-0.5">${formatRupiah(gross)}</div>
-                                </div>
-                                <div class="rounded-xl border border-red-200 bg-red-50/50 p-3.5">
-                                    <div class="text-[11px] font-semibold text-red-600">Total Pengeluaran</div>
-                                    <div class="text-lg font-black text-red-600 tabular-nums mt-0.5">${formatRupiah(exp)}</div>
-                                </div>
-                                <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
-                                    <div class="text-[11px] font-semibold text-emerald-700">Saldo Kas Bersih</div>
-                                    <div class="text-lg font-black text-emerald-700 tabular-nums mt-0.5">${formatRupiah(net)}</div>
-                                </div>
-                            </div>
-
-                            <div class="rounded-2xl border border-gray-200 p-3.5 space-y-2.5 bg-white">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <div class="text-xs font-extrabold text-brand-ink">Rincian Pembayaran POS Hari Ini</div>
-                                    <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${cashNetDrawer < 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'} tabular-nums">
-                                        Cash Bersih Laci: ${formatRupiah(cashNetDrawer)}
-                                    </span>
-                                </div>
-                                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                                    ${pmChipsHtml}
-                                </div>
-                            </div>
-
-                            ${expItemsHtml}
+                        <div class="rounded-xl border border-red-200 bg-red-50/50 p-3.5">
+                            <div class="text-[11px] font-semibold text-red-600">Total Pengeluaran</div>
+                            <div class="text-lg font-black text-red-600 tabular-nums mt-0.5">${formatRupiah(exp)}</div>
                         </div>
-                    `;
-                }).join('');
+                        <div class="rounded-xl border border-emerald-200 bg-emerald-50/50 p-3.5">
+                            <div class="text-[11px] font-semibold text-emerald-700">Saldo Kas Bersih</div>
+                            <div class="text-lg font-black text-emerald-700 tabular-nums mt-0.5">${formatRupiah(net)}</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-brand-sageBorder/50">
+                        <div class="text-xs font-extrabold text-brand-ink">Rincian Pembayaran POS ${isMonthly ? 'Bulan Ini' : 'Hari Ini'}</div>
+                        <span class="text-[11px] font-extrabold px-2.5 py-1 rounded-full ${cashNetDrawer < 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'} tabular-nums">
+                            Cash Bersih Laci: ${formatRupiah(cashNetDrawer)}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        ${pmChipsHtml}
+                    </div>
+                `;
             }
 
             // Galeri Foto Bukti
@@ -7786,31 +8291,6 @@
     <script>
         window.onload = function () { window.print(); };
     <\/script>
-    <!-- Modal Detail Struk Penjualan -->
-    <div id="receipt-detail-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-[70] hidden items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-brand-sageBorder flex flex-col max-h-[88vh] space-y-4">
-            <div class="flex items-center justify-between pb-2.5 border-b border-brand-sageBorder">
-                <h3 class="text-base font-extrabold text-brand-ink flex items-center gap-2">
-                    <i data-lucide="receipt" class="w-5 h-5 text-brand-teal"></i>
-                    <span>Detail Struk Penjualan</span>
-                </h3>
-                <button type="button" onclick="closeReceiptDetailModal()" class="p-1.5 rounded-xl bg-gray-100 text-gray-600 hover:bg-gray-200">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-            <div id="receipt-detail-content" class="flex-1 overflow-y-auto space-y-3 text-xs">
-                <!-- Rendered via JS -->
-            </div>
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-brand-sageBorder">
-                <button type="button" onclick="closeReceiptDetailModal()" class="min-h-[44px] rounded-xl bg-gray-100 text-gray-700 font-bold text-xs">Tutup</button>
-                <button type="button" id="btn-receipt-modal-reprint" class="min-h-[44px] rounded-xl bg-brand-teal text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
-                    <i data-lucide="printer" class="w-4 h-4"></i>
-                    <span>Cetak Ulang (58mm)</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
 </body>
 </html>`);
         }
@@ -7820,33 +8300,111 @@
             const outletLabel = filterOutlet === 'ALL' ? 'Semua Outlet (8 Cabang)' : getOutletObj(filterOutlet).name;
             const printedDateLabel = formatDateKeyIndo(getTodayDateKey());
 
+            const targetDateKeys = getOwnerDateKeysForFilter(ownerSalesPeriodMode, 'owner-sales-date-filter', 'owner-sales-month-filter');
+            const selectedMonthVal = document.getElementById('owner-sales-month-filter')?.value || (activeDateKey || '').slice(0, 7);
+            const selectedPeriodTitle = ownerSalesPeriodMode === 'month'
+                ? `Bulan ${selectedMonthVal}`
+                : formatDateKeyIndo(targetDateKeys[0] || activeDateKey);
+            const selectedPeriodFileKey = ownerSalesPeriodMode === 'month'
+                ? selectedMonthVal
+                : (targetDateKeys[0] || activeDateKey);
+
             let grandTotalCups = 0;
             let grandTotalRevenue = 0;
-            const itemRows = [];
+            const aggMap = {};
 
             OUTLETS.forEach(o => {
                 if (filterOutlet !== 'ALL' && o.id !== filterOutlet) return;
-                const sales = getOrInitOutletSales(activeDateKey, o.id);
-                getMenuItemsForOutlet(o.id).forEach(item => {
-                    const qty = Number(sales.entries?.[item.id]) || 0;
-                    if (qty > 0) {
-                        const sub = qty * (Number(item.price) || 0);
-                        grandTotalCups += qty;
-                        grandTotalRevenue += sub;
-                        itemRows.push({
-                            outletName: o.name,
-                            menuName: item.name,
-                            category: item.category,
-                            price: Number(item.price) || 0,
-                            qty,
-                            sub
-                        });
-                    }
+                const menuItems = getMenuItemsForOutlet(o.id);
+                targetDateKeys.forEach(dk => {
+                    const sales = getOrInitOutletSales(dk, o.id);
+                    menuItems.forEach(item => {
+                        const qty = Number(sales.entries?.[item.id]) || 0;
+                        if (qty > 0) {
+                            const price = Number(item.price) || 0;
+                            const sub = qty * price;
+                            grandTotalCups += qty;
+                            grandTotalRevenue += sub;
+                            const key = `${o.id}__${item.id}`;
+                            if (!aggMap[key]) {
+                                aggMap[key] = {
+                                    outletName: o.name,
+                                    menuName: item.name,
+                                    category: item.category,
+                                    price,
+                                    qty: 0,
+                                    sub: 0
+                                };
+                            }
+                            aggMap[key].qty += qty;
+                            aggMap[key].sub += sub;
+                        }
+                    });
                 });
             });
+            const itemRows = Object.values(aggMap);
 
             itemRows.sort((a, b) => b.sub - a.sub);
             const avgPerCup = grandTotalCups > 0 ? Math.round(grandTotalRevenue / grandTotalCups) : 0;
+
+            // ===== Rekap Pengeluaran & Setoran Bersih (sesuai filter) =====
+            const filteredOutletsForCash = (Array.isArray(OUTLETS) ? OUTLETS : []).filter(o => filterOutlet === 'ALL' || o.id === filterOutlet);
+            let cashTotalGross = 0;
+            let cashTotalExp = 0;
+            const cashPmTotals = { Cash: 0, QRIS: 0, Transfer: 0, GrabFood: 0, ShopeeFood: 0 };
+            const cashPmCounts = { Cash: 0, QRIS: 0, Transfer: 0, GrabFood: 0, ShopeeFood: 0 };
+
+            const cashOutletRows = filteredOutletsForCash.map(o => {
+                let oGross = 0;
+                let oExp = 0;
+                const oPm = { Cash: 0, QRIS: 0, Transfer: 0, GrabFood: 0, ShopeeFood: 0 };
+                targetDateKeys.forEach(dk => {
+                    const salesObj = (typeof getOrInitOutletSales === 'function') ? getOrInitOutletSales(dk, o.id) : {};
+                    oGross += (typeof getOutletSalesTotals === 'function') ? (Number(getOutletSalesTotals(dk, o.id)?.totalRevenue) || 0) : 0;
+                    oExp += (typeof getOutletTotalExpenses === 'function') ? (Number(getOutletTotalExpenses(dk, o.id)) || 0) : 0;
+
+                    const posTrxList = Array.isArray(salesObj?.posTransactions) ? salesObj.posTransactions : [];
+                    posTrxList.forEach(trx => {
+                        const rawM = String(trx?.paymentMethod || 'Cash').toLowerCase();
+                        const m = rawM.includes('qris') ? 'QRIS'
+                            : rawM.includes('transfer') ? 'Transfer'
+                            : rawM.includes('grab') ? 'GrabFood'
+                            : rawM.includes('shopee') ? 'ShopeeFood'
+                            : 'Cash';
+                        const amt = Number(trx?.total) || 0;
+                        oPm[m] += amt;
+                        cashPmTotals[m] += amt;
+                        cashPmCounts[m] += 1;
+                    });
+                });
+                cashTotalGross += oGross;
+                cashTotalExp += oExp;
+                return {
+                    outletName: o.name,
+                    gross: oGross,
+                    exp: oExp,
+                    net: oGross - oExp,
+                    pm: oPm
+                };
+            });
+
+            const cashTotalNet = cashTotalGross - cashTotalExp;
+            const cashTotalNonTunai = (cashPmTotals.QRIS || 0) + (cashPmTotals.Transfer || 0) + (cashPmTotals.GrabFood || 0) + (cashPmTotals.ShopeeFood || 0);
+            const cashNetDrawer = (cashPmTotals.Cash || 0) - cashTotalExp;
+            const cashOutletRowsHtml = cashOutletRows.map((r, idx) => {
+                const rowNonTunai = (r.pm.QRIS || 0) + (r.pm.Transfer || 0) + (r.pm.GrabFood || 0) + (r.pm.ShopeeFood || 0);
+                return `
+                <tr>
+                    <td style="text-align:center;color:#6B7280;font-weight:700;">${idx + 1}</td>
+                    <td style="font-weight:800;color:#172622;white-space:nowrap;">${escapeHtml(r.outletName)}</td>
+                    <td class="num" style="font-weight:800;color:#0F7A65;">${formatRupiah(r.gross)}</td>
+                    <td class="num" style="font-weight:800;color:#DC2626;">${formatRupiah(r.exp)}</td>
+                    <td class="num" style="font-weight:900;color:${r.net < 0 ? '#DC2626' : '#065F46'};">${formatRupiah(r.net)}</td>
+                    <td class="num">${formatRupiah(r.pm.Cash)}</td>
+                    <td class="num">${formatRupiah(rowNonTunai)}</td>
+                </tr>
+            `;
+            }).join('');
 
             const rowsHtml = itemRows.length > 0
                 ? itemRows.map((r, idx) => `
@@ -7862,13 +8420,13 @@
                         <td class="num" style="font-weight:900;color:#172622;">${formatRupiah(r.sub)}</td>
                     </tr>
                 `).join('')
-                : `<tr><td colspan="6" style="text-align:center;padding:20px;color:#6B7280;font-weight:700;">Belum ada transaksi penjualan menu yang tercatat pada tanggal ini.</td></tr>`;
+                : `<tr><td colspan="6" style="text-align:center;padding:20px;color:#6B7280;font-weight:700;">Belum ada transaksi penjualan menu yang tercatat pada ${ownerSalesPeriodMode === 'month' ? 'bulan' : 'tanggal'} yang dipilih.</td></tr>`;
 
             openPrintWindow(`<!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8" />
-    <title>Rekap Penjualan &amp; Menu - ${escapeHtml(outletLabel)} (${activeDateKey})</title>
+    <title>Rekap Penjualan &amp; Menu - ${escapeHtml(outletLabel)} (${escapeHtml(selectedPeriodFileKey)})</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <style>
         * { box-sizing: border-box; font-family: 'Inter', sans-serif; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -7911,7 +8469,7 @@
                 </div>
             </div>
             <div class="hero-right">
-                <div class="period-pill">${formatDateKeyIndo(activeDateKey)}</div>
+                <div class="period-pill">${selectedPeriodTitle}</div>
                 <div class="printed-at">${escapeHtml(outletLabel)} • Dicetak: ${printedDateLabel}</div>
             </div>
         </div>
@@ -7952,6 +8510,81 @@
                             <td class="num" style="color:#FBC14D !important;">${grandTotalCups} Cup</td>
                             <td class="num" style="color:#FBC14D !important;font-size:15px;">${formatRupiah(grandTotalRevenue)}</td>
                         </tr>` : ''}
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section-box" style="margin-top:4px;">
+                <div class="section-title">💰 Rekap Pengeluaran &amp; Setoran Bersih ${filterOutlet === 'ALL' ? '8 Outlet' : escapeHtml(outletLabel)}</div>
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px;">
+                    <div class="stat-card" style="background:linear-gradient(135deg,#F0FDF9 0%,#CCFBF1 100%);border-color:#5EEAD4;padding:9px 10px;">
+                        <div class="stat-label" style="color:#0F766E;font-size:8.5px;">Omset Kotor</div>
+                        <div class="stat-val" style="color:#0D9488;font-size:13px;">${formatRupiah(cashTotalGross)}</div>
+                    </div>
+                    <div class="stat-card" style="background:linear-gradient(135deg,#FEF2F2 0%,#FEE2E2 100%);border-color:#FCA5A5;padding:9px 10px;">
+                        <div class="stat-label" style="color:#991B1B;font-size:8.5px;">Total Pengeluaran</div>
+                        <div class="stat-val" style="color:#DC2626;font-size:13px;">${formatRupiah(cashTotalExp)}</div>
+                    </div>
+                    <div class="stat-card" style="background:linear-gradient(135deg,#ECFDF5 0%,#D1FAE5 100%);border-color:#6EE7B7;padding:9px 10px;">
+                        <div class="stat-label" style="color:#065F46;font-size:8.5px;">Saldo Kas Bersih</div>
+                        <div class="stat-val" style="color:${cashTotalNet < 0 ? '#DC2626' : '#047857'};font-size:13px;">${formatRupiah(cashTotalNet)}</div>
+                    </div>
+                    <div class="stat-card" style="background:linear-gradient(135deg,#FFFBEB 0%,#FEF3C7 100%);border-color:#FCD34D;padding:9px 10px;">
+                        <div class="stat-label" style="color:#92400E;font-size:8.5px;">Cash Bersih Laci</div>
+                        <div class="stat-val" style="color:${cashNetDrawer < 0 ? '#DC2626' : '#B45309'};font-size:13px;">${formatRupiah(cashNetDrawer)}</div>
+                    </div>
+                </div>
+
+                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px;">
+                    <div style="border:1px solid #A7F3D0;background:#ECFDF5;border-radius:10px;padding:6px 8px;">
+                        <div style="font-size:8.5px;font-weight:800;color:#065F46;">💵 Cash</div>
+                        <div style="font-size:10.5px;font-weight:900;color:#064E3B;margin-top:2px;">${formatRupiah(cashPmTotals.Cash)}</div>
+                        <div style="font-size:8px;color:#047857;font-weight:600;">${cashPmCounts.Cash} trx</div>
+                    </div>
+                    <div style="border:1px solid #BAE6FD;background:#F0F9FF;border-radius:10px;padding:6px 8px;">
+                        <div style="font-size:8.5px;font-weight:800;color:#075985;">📱 QRIS</div>
+                        <div style="font-size:10.5px;font-weight:900;color:#0C4A6E;margin-top:2px;">${formatRupiah(cashPmTotals.QRIS)}</div>
+                        <div style="font-size:8px;color:#0369A1;font-weight:600;">${cashPmCounts.QRIS} trx</div>
+                    </div>
+                    <div style="border:1px solid #C7D2FE;background:#EEF2FF;border-radius:10px;padding:6px 8px;">
+                        <div style="font-size:8.5px;font-weight:800;color:#3730A3;">🏦 Transfer</div>
+                        <div style="font-size:10.5px;font-weight:900;color:#312E81;margin-top:2px;">${formatRupiah(cashPmTotals.Transfer)}</div>
+                        <div style="font-size:8px;color:#4338CA;font-weight:600;">${cashPmCounts.Transfer} trx</div>
+                    </div>
+                    <div style="border:1px solid #D9F99D;background:#F7FEE7;border-radius:10px;padding:6px 8px;">
+                        <div style="font-size:8.5px;font-weight:800;color:#3F6212;">🛵 GrabFood</div>
+                        <div style="font-size:10.5px;font-weight:900;color:#365314;margin-top:2px;">${formatRupiah(cashPmTotals.GrabFood)}</div>
+                        <div style="font-size:8px;color:#4D7C0F;font-weight:600;">${cashPmCounts.GrabFood} trx</div>
+                    </div>
+                    <div style="border:1px solid #FED7AA;background:#FFF7ED;border-radius:10px;padding:6px 8px;">
+                        <div style="font-size:8.5px;font-weight:800;color:#9A3412;">🧡 ShopeeFood</div>
+                        <div style="font-size:10.5px;font-weight:900;color:#7C2D12;margin-top:2px;">${formatRupiah(cashPmTotals.ShopeeFood)}</div>
+                        <div style="font-size:8px;color:#C2410C;font-weight:600;">${cashPmCounts.ShopeeFood} trx</div>
+                    </div>
+                </div>
+
+                <table class="data-table" style="font-size:9.5px;">
+                    <thead>
+                        <tr>
+                            <th style="width:24px;text-align:center;">#</th>
+                            <th>Outlet</th>
+                            <th class="num">Omset Kotor</th>
+                            <th class="num">Pengeluaran</th>
+                            <th class="num">Setoran Bersih</th>
+                            <th class="num">Cash</th>
+                            <th class="num">Non-Tunai</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${cashOutletRowsHtml}
+                        <tr class="grand-row" style="font-size:10px;">
+                            <td colspan="2" style="text-align:right;letter-spacing:0.03em;">TOTAL</td>
+                            <td class="num" style="color:#FBC14D !important;">${formatRupiah(cashTotalGross)}</td>
+                            <td class="num" style="color:#FECACA !important;">${formatRupiah(cashTotalExp)}</td>
+                            <td class="num" style="color:#FBC14D !important;">${formatRupiah(cashTotalNet)}</td>
+                            <td class="num">${formatRupiah(cashPmTotals.Cash)}</td>
+                            <td class="num">${formatRupiah(cashTotalNonTunai)}</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -8451,6 +9084,7 @@
                     break;
                 case 'sales-recap':
                     renderOwnerSalesRecap();
+                    if (typeof renderOwnerCashRecap === 'function') renderOwnerCashRecap();
                     break;
                 case 'master-materials':
                     renderOwnerMasterMaterials();
