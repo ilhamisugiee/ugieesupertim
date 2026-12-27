@@ -10369,6 +10369,19 @@
                     badge.textContent = "Aktif: " + activeOutletId + " (" + orders.length + ")";
                 }
             }
+            const queueCard = document.getElementById("delivery-queue-card");
+            if (queueCard && !queueCard.querySelector("[data-delivery-refresh-btn]")) {
+                const headerRow = queueCard.querySelector("div.flex");
+                if (headerRow) {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.setAttribute("data-delivery-refresh-btn", "1");
+                    btn.className = "px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-white text-brand-ink border border-brand-sageBorder hover:bg-brand-sageLight transition";
+                    btn.textContent = "Refresh Antrean";
+                    btn.onclick = () => window.forceRefreshDeliveryOrders?.();
+                    headerRow.appendChild(btn);
+                }
+            }
             if (!container) return;
 
             if (activeOutletId && !isOwnerAll && !isAllowedDeliveryOutlet(activeOutletId)) {
@@ -10446,9 +10459,92 @@
             return String(raw || "").trim();
         }
 
+
+        function normalizeOrderStatus(raw) {
+            const s = String(raw || "MENUNGGU_KONFIRMASI").trim().toUpperCase().replaceAll(" ", "_");
+            if (s === "PENDING" || s === "PENDING_PAYMENT" || s === "BARU" || s === "MENUNGGU") return "MENUNGGU_KONFIRMASI";
+            if (s === "PROCESSING" || s === "COOKING" || s === "PREPARING") return "DIPROSES";
+            if (s === "READY" || s === "READY_FOR_PICKUP") return "SIAP_DIAMBIL";
+            if (s === "ON_DELIVERY" || s === "DELIVERING" || s === "OTW") return "DALAM_PENGANTARAN";
+            if (s === "COMPLETED" || s === "DONE" || s === "PAID") return "SELESAI";
+            if (s === "CANCELLED" || s === "CANCELED" || s === "REJECTED") return "DIBATALKAN";
+            return DELIVERY_STAGES.includes(s) ? s : "MENUNGGU_KONFIRMASI";
+        }
+
+        function ingestDeliveryOrderDoc(orderId, data) {
+            if (!data || typeof data !== "object") return false;
+            const outletId = normalizeDeliveryOutletId(
+                data.outletId || data.outlet_id || data.outletName || data.outlet || data.cabang || ""
+            );
+            const isOwner = window.currentSession?.role === "owner";
+            const empOutletId = isOwner ? "OWNER_ALL" : normalizeDeliveryOutletId(window.currentSession?.outletId || "");
+            if (!isAllowedDeliveryOutlet(outletId) || (!isOwner && outletId !== empOutletId)) {
+                deliveryOrdersCache.delete(orderId);
+                return false;
+            }
+            const normalizedStatus = normalizeOrderStatus(data.status);
+            const prev = deliveryOrdersCache.get(orderId);
+            const isNewPending = !prev && normalizedStatus === "MENUNGGU_KONFIRMASI";
+            deliveryOrdersCache.set(orderId, {
+                id: orderId,
+                ...data,
+                outletId,
+                status: normalizedStatus
+            });
+            return isNewPending;
+        }
+
+        function flushDeliveryQueueRender() {
+            const session = window.currentSession;
+            const isOwner = session?.role === "owner";
+            const empOutletId = isOwner ? "OWNER_ALL" : normalizeDeliveryOutletId(session?.outletId || "");
+            const list = Array.from(deliveryOrdersCache.values()).sort((a, b) => {
+                const toMs = (val) => {
+                    if (!val) return 0;
+                    if (typeof val.toMillis === "function") return val.toMillis();
+                    if (typeof val.seconds === "number") return val.seconds * 1000;
+                    const parsed = new Date(val).getTime();
+                    return Number.isNaN(parsed) ? 0 : parsed;
+                };
+                return toMs(b.createdAt || b.timestamp || b.updatedAt) - toMs(a.createdAt || a.timestamp || a.updatedAt);
+            });
+            renderDeliveryQueue(list, empOutletId);
+        }
+
+        window.forceRefreshDeliveryOrders = function () {
+            lastSyncedOutletKey = "";
+            const db = window.fbDb;
+            const session = window.currentSession;
+            if (db && session) {
+                startDeliveryOrdersSync(db, session);
+            }
+        };
+
+        window.importDeliveryOrderToPos = function (orderId) {
+            const order = deliveryOrdersCache.get(orderId);
+            if (!order) return;
+            const items = Array.isArray(order.items) ? order.items : [];
+            if (typeof window.clearPosCart === "function") window.clearPosCart();
+            if (Array.isArray(window.posCart)) {
+                items.forEach((it) => {
+                    window.posCart.push({
+                        id: it.menuId || it.id || ("del_" + Math.random().toString(36).slice(2, 7)),
+                        name: it.name || "Item Delivery",
+                        price: Number(it.price || 0),
+                        qty: Number(it.qty || 1),
+                        category: it.category || "Delivery"
+                    });
+                });
+                if (typeof window.renderPosKasir === "function") window.renderPosKasir();
+            }
+            if (typeof window.showToast === "function") {
+                window.showToast("Item pesanan delivery #" + (order.orderCode || orderId) + " dimuat ke keranjang POS.");
+            }
+        };
+
         function startDeliveryOrdersSync(db, session) {
             if (unsubscribeDeliveryOrders) {
-                unsubscribeDeliveryOrders();
+                try { unsubscribeDeliveryOrders(); } catch (e) {}
                 unsubscribeDeliveryOrders = null;
             }
             deliveryOrdersCache.clear();
@@ -10465,55 +10561,49 @@
                 return;
             }
 
-            const q = collection(db, "delivery_orders");
+            const qFiltered = query(
+                collection(db, "delivery_orders"),
+                where("outletId", "in", isOwner ? ALLOWED_DELIVERY_OUTLETS : [empOutletId])
+            );
+            const qAll = collection(db, "delivery_orders");
 
-            unsubscribeDeliveryOrders = onSnapshot(q, (snapshot) => {
+            const handleSnapshot = (snapshot) => {
                 let hasNewOrder = false;
                 snapshot.docChanges().forEach((change) => {
                     const data = change.doc.data() || {};
                     const orderId = change.doc.id;
-                    const outletId = normalizeDeliveryOutletId(data.outletId || data.outletName || data.outlet || data.cabang || "");
-
-                    if (!isAllowedDeliveryOutlet(outletId) || (!isOwner && outletId !== empOutletId)) {
-                        deliveryOrdersCache.delete(orderId);
-                        return;
-                    }
                     if (change.type === "removed") {
                         deliveryOrdersCache.delete(orderId);
                         return;
                     }
-                    const prev = deliveryOrdersCache.get(orderId);
-                    const statusUpper = String(data.status || "").toUpperCase();
-                    if (change.type === "added" && !prev && (statusUpper === "MENUNGGU_KONFIRMASI" || statusUpper === "PENDING" || statusUpper === "PENDING_PAYMENT")) {
+                    if (ingestDeliveryOrderDoc(orderId, data)) {
                         hasNewOrder = true;
                     }
-                    deliveryOrdersCache.set(orderId, { id: orderId, ...data, outletId });
                 });
-
-                const list = Array.from(deliveryOrdersCache.values()).sort((a, b) => {
-                    const toMs = (val) => {
-                        if (!val) return 0;
-                        if (typeof val.toMillis === "function") return val.toMillis();
-                        if (typeof val.seconds === "number") return val.seconds * 1000;
-                        const parsed = new Date(val).getTime();
-                        return Number.isNaN(parsed) ? 0 : parsed;
-                    };
-                    return toMs(b.createdAt || b.timestamp) - toMs(a.createdAt || a.timestamp);
-                });
-
                 if (hasNewOrder && typeof window.playNotificationBellSound === "function") {
                     window.playNotificationBellSound();
                 }
-                renderDeliveryQueue(list, empOutletId);
-            }, (err) => {
-                console.error("[SuperTim] Delivery sync error:", err);
-                lastSyncedOutletKey = "";
-                const container = document.getElementById("delivery-orders-queue");
-                if (container) {
-                    const code = err?.code || "sync-error";
-                    container.innerHTML = `<div class="p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-xs font-bold text-rose-700">Gagal sinkronisasi delivery (${code}): ${err?.message || "Periksa Firestore Rules / koneksi."}</div>`;
-                }
+                flushDeliveryQueueRender();
+            };
+
+            let unsubAll = null;
+            const unsubFiltered = onSnapshot(qFiltered, handleSnapshot, (err) => {
+                console.warn("[SuperTim] Query outletId fallback ke koleksi penuh:", err?.code || err);
+                unsubAll = onSnapshot(qAll, handleSnapshot, (err2) => {
+                    console.error("[SuperTim] Delivery sync error:", err2);
+                    lastSyncedOutletKey = "";
+                    const container = document.getElementById("delivery-orders-queue");
+                    if (container) {
+                        const code = err2?.code || "sync-error";
+                        container.innerHTML = `<div class="p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-xs font-bold text-rose-700">Gagal sinkronisasi delivery (${code}): ${safeEscapeHtml(err2?.message || "Periksa Firestore Rules / koneksi.")}</div>`;
+                    }
+                });
             });
+
+            unsubscribeDeliveryOrders = () => {
+                try { unsubFiltered?.(); } catch (e) {}
+                try { unsubAll?.(); } catch (e) {}
+            };
         }
 
         async function updateDeliveryOrderStage(orderId, nextStage) {
@@ -10557,17 +10647,22 @@
         window.renderDeliveryQueue = renderDeliveryQueue;
 
         // Pantau otomatis kesiapan fbDb & currentSession agar langsung sinkron tanpa ubah fungsi login lama
-        setInterval(() => {
+        function checkAndSyncDeliveryOrders() {
             const db = window.fbDb;
             const session = window.currentSession;
+            const normalizedOutlet = session?.role === "owner"
+                ? "OWNER_ALL"
+                : normalizeDeliveryOutletId(session?.outletId || "");
             const key = (db && (session?.role === "employee" || session?.role === "owner"))
-                ? (session.role === "owner" ? "owner:OWNER_ALL" : (session.role + ":" + String(session.outletId || "").trim()))
+                ? (session.role + ":" + normalizedOutlet)
                 : "";
             if (key !== lastSyncedOutletKey) {
                 lastSyncedOutletKey = key;
                 startDeliveryOrdersSync(db, session);
             }
-        }, 1500);
+        }
+        window.addEventListener("DOMContentLoaded", () => setTimeout(checkAndSyncDeliveryOrders, 400));
+        setInterval(checkAndSyncDeliveryOrders, 1200);
     </script>
 
 </body>
