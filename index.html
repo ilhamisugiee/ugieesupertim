@@ -1193,7 +1193,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="text-xs font-extrabold text-brand-ink flex items-center gap-1.5">
                             <i data-lucide="credit-card" class="w-4 h-4 text-brand-teal"></i>
-                            <span>Rincian Pembayaran POS ${isMonthly ? "Bulan Ini" : "Hari Ini"}</span>
+                            <span>Rincian Pembayaran POS Hari Ini</span>
                         </div>
                         <span id="emp-cash-drawer-note" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                             Cash Bersih Laci: Rp 0
@@ -5701,7 +5701,7 @@
             if (!listEl) return;
             const list = getOutletExpensesList(activeDateKey, emp.outletId);
             if (list.length === 0) {
-                listEl.innerHTML = `<div class="p-4 text-center text-xs font-bold text-gray-400 bg-brand-sageBg/40 rounded-2xl">${isMonthly ? "Belum ada pengeluaran kas kecil bulan ini." : "Belum ada pengeluaran kas kecil hari ini."}</div>`;
+                listEl.innerHTML = `<div class="p-4 text-center text-xs font-bold text-gray-400 bg-brand-sageBg/40 rounded-2xl">Belum ada pengeluaran kas kecil hari ini.</div>`;
                 return;
             }
             listEl.innerHTML = list.map(x => `
@@ -10004,10 +10004,14 @@
         setInterval(updateHeaderClock, 30000);
         let firebaseBooted = false;
         function bootApp() {
-            renderAll();
             if (!firebaseBooted) {
                 firebaseBooted = true;
                 initFirebaseRealtime();
+            }
+            try {
+                renderAll();
+            } catch (err) {
+                console.error('Gagal render awal aplikasi:', err);
             }
         }
         if (document.readyState === 'loading') {
