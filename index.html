@@ -3656,7 +3656,11 @@
                 fbUser = fbAuth.currentUser;
                 updateCloudSyncBadge('live', 'Cloud Live');
 
-                onSnapshot(getPublicSyncCollection(), (snapshot) => {
+                if (typeof window._unsubscribePublicSync === 'function') {
+                    window._unsubscribePublicSync();
+                    window._unsubscribePublicSync = null;
+                }
+                window._unsubscribePublicSync = onSnapshot(getPublicSyncCollection(), (snapshot) => {
                     if (hasPendingLocalChanges || isPushingToFirestore || cloudSaveTimer !== null) {
                         return;
                     }
@@ -3704,6 +3708,9 @@
 
                     if (hasChanges) {
                         isApplyingRemoteSnapshot = true;
+                        if (typeof syncAllMenuCategoriesData === 'function') {
+                            syncAllMenuCategoriesData(db);
+                        }
                         try {
                             localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
                         } catch (e) {}
@@ -7659,6 +7666,12 @@
                 ? `bulan ${document.getElementById('owner-sales-month-filter')?.value || ''}`
                 : `tanggal ${targetDateKeys[0] || ''}`;
 
+            if (typeof syncAllMenuCategoriesData === 'function') {
+                syncAllMenuCategoriesData(db);
+            }
+            if (typeof renderOwnerSalesRecap === 'function') {
+                renderOwnerSalesRecap();
+            }
             if (typeof renderOwnerCashRecap === 'function') {
                 renderOwnerCashRecap();
             }
