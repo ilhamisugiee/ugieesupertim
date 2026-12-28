@@ -2254,13 +2254,24 @@
                                 <option value="Roti & Snack">Roti & Snack</option>
                                 <option value="Ayam Krispy">Ayam Krispy</option>
                             </select>
-                            <div class="sm:col-span-4 flex items-center gap-2">
-                                <label class="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-dashed border-brand-teal bg-white hover:bg-brand-sageLight/40 text-xs font-extrabold text-brand-teal flex items-center justify-center gap-1.5 cursor-pointer truncate">
-                                    <i data-lucide="image-plus" class="w-4 h-4 shrink-0"></i>
-                                    <span id="new-recipe-photo-label" class="truncate">Upload Foto Minuman</span>
-                                    <input type="file" id="new-recipe-photo-input" accept="image/*" onchange="handleNewRecipePhotoChange(event)" class="hidden">
-                                </label>
-                                <img id="new-recipe-photo-preview" src="" alt="Preview" class="hidden w-11 h-11 rounded-xl object-cover border-2 border-brand-teal shrink-0">
+                            <div class="sm:col-span-12 p-3 rounded-2xl border border-brand-sageBorder bg-white space-y-2">
+                                <div class="flex items-center justify-between gap-2">
+                                    <label class="block text-xs font-extrabold text-brand-ink">Foto Minuman (URL Link atau Upload)</label>
+                                    <button type="button" onclick="clearNewRecipeImage()" class="text-[10px] font-bold text-rose-600 hover:underline">Hapus Foto</button>
+                                </div>
+                                <div class="flex items-center gap-3">
+                                    <img id="new-recipe-photo-preview" src="" alt="Preview"
+                                        class="hidden w-14 h-14 rounded-xl object-cover border-2 border-brand-teal bg-brand-sageBg shrink-0">
+                                    <div class="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center gap-2">
+                                        <input type="text" id="new-recipe-image-url" oninput="previewNewRecipeImageUrl(this.value)" placeholder="Tempel URL foto (https://...)"
+                                            class="flex-1 min-h-[38px] px-3 py-1.5 rounded-xl border border-brand-sageBorder bg-brand-sageBg/30 focus:bg-white text-[11px] font-medium focus:outline-none focus:border-brand-teal">
+                                        <label class="min-h-[38px] px-3 py-1.5 rounded-xl border border-dashed border-brand-teal bg-brand-sageBg/40 hover:bg-brand-sageLight/60 text-xs font-extrabold text-brand-teal inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition">
+                                            <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
+                                            <span id="new-recipe-photo-label" class="truncate">Upload Foto dari HP/PC</span>
+                                            <input type="file" id="new-recipe-photo-input" accept="image/*" onchange="handleNewRecipePhotoChange(event)" class="hidden">
+                                        </label>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -2847,13 +2858,24 @@
                                 <option value="Ayam Krispy">Ayam Krispy</option>
                      </select>
                  </div>
-                 <div class="sm:col-span-6 flex items-end gap-2">
-                     <label class="flex-1 min-h-[42px] px-3 py-2 rounded-xl border border-dashed border-brand-teal bg-brand-sageBg/40 text-xs font-extrabold text-brand-teal flex items-center justify-center gap-1.5 cursor-pointer truncate">
-                         <i data-lucide="image-plus" class="w-4 h-4 shrink-0"></i>
-                         <span id="edit-recipe-photo-label" class="truncate">Ganti Foto</span>
-                         <input type="file" id="edit-recipe-photo-input" accept="image/*" onchange="handleEditRecipePhotoChange(event)" class="hidden">
-                     </label>
-                     <img id="edit-recipe-photo-preview" src="" alt="Preview" class="w-11 h-11 rounded-xl object-cover border-2 border-brand-teal shrink-0 bg-brand-sageBg">
+                 <div class="sm:col-span-12 p-3 rounded-2xl border border-brand-sageBorder bg-brand-sageBg/40 space-y-2.5">
+                     <div class="flex items-center justify-between gap-2">
+                         <label class="block text-xs font-extrabold text-brand-ink">Foto Minuman (URL Link atau Upload)</label>
+                         <button type="button" onclick="clearEditRecipeImage()" class="text-[10px] font-bold text-rose-600 hover:underline">Hapus Foto</button>
+                     </div>
+                     <div class="flex items-center gap-3">
+                         <img id="edit-recipe-photo-preview" src="" alt="Preview"
+                             class="w-16 h-16 rounded-xl object-cover border border-brand-sageBorder bg-white shrink-0">
+                         <div class="flex-1 min-w-0 space-y-1.5">
+                             <input type="text" id="edit-recipe-image-url" oninput="previewEditRecipeImageUrl(this.value)" placeholder="Tempel URL foto (https://...)"
+                                 class="w-full min-h-[36px] px-2.5 py-1.5 rounded-xl border border-brand-sageBorder bg-white text-[11px] font-medium focus:outline-none focus:border-brand-teal">
+                             <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white border border-brand-sageBorder text-[11px] font-extrabold text-brand-teal cursor-pointer hover:bg-brand-sageLight transition">
+                                 <i data-lucide="upload" class="w-3.5 h-3.5 shrink-0"></i>
+                                 <span id="edit-recipe-photo-label" class="truncate">Upload Foto dari HP/PC</span>
+                                 <input type="file" id="edit-recipe-photo-input" accept="image/*" onchange="handleEditRecipePhotoChange(event)" class="hidden">
+                             </label>
+                         </div>
+                     </div>
                  </div>
              </div>
              <div>
@@ -6747,6 +6769,39 @@
         }
 
         // Database Resep (Owner)
+        function previewNewRecipeImageUrl(url) {
+            const val = String(url || '').trim();
+            const prev = document.getElementById('new-recipe-photo-preview');
+            const lbl = document.getElementById('new-recipe-photo-label');
+            const fileInput = document.getElementById('new-recipe-photo-input');
+            if (val) {
+                pendingNewRecipePhotoDataUrl = null;
+                if (fileInput) fileInput.value = '';
+                if (lbl) lbl.textContent = 'Upload Foto dari HP/PC';
+                if (prev) {
+                    prev.src = val;
+                    prev.classList.remove('hidden');
+                }
+            } else if (!pendingNewRecipePhotoDataUrl && prev) {
+                prev.src = '';
+                prev.classList.add('hidden');
+            }
+        }
+        window.previewNewRecipeImageUrl = previewNewRecipeImageUrl;
+
+        function clearNewRecipeImage() {
+            pendingNewRecipePhotoDataUrl = null;
+            const urlInput = document.getElementById('new-recipe-image-url');
+            const fileInput = document.getElementById('new-recipe-photo-input');
+            const prev = document.getElementById('new-recipe-photo-preview');
+            const lbl = document.getElementById('new-recipe-photo-label');
+            if (urlInput) urlInput.value = '';
+            if (fileInput) fileInput.value = '';
+            if (prev) { prev.src = ''; prev.classList.add('hidden'); }
+            if (lbl) lbl.textContent = 'Upload Foto dari HP/PC';
+        }
+        window.clearNewRecipeImage = clearNewRecipeImage;
+
         async function handleNewRecipePhotoChange(event) {
             const file = event.target.files?.[0];
             if (!file) return;
@@ -6754,6 +6809,8 @@
                 pendingNewRecipePhotoDataUrl = await compressImageFile(file, 720, 0.72);
                 const prev = document.getElementById('new-recipe-photo-preview');
                 const lbl = document.getElementById('new-recipe-photo-label');
+                const urlInput = document.getElementById('new-recipe-image-url');
+                if (urlInput) urlInput.value = '';
                 if (prev) { prev.src = pendingNewRecipePhotoDataUrl; prev.classList.remove('hidden'); }
                 if (lbl) lbl.textContent = file.name;
             } catch (e) {
@@ -6869,7 +6926,7 @@
                 id: 'rec_' + Date.now(),
                 name,
                 category,
-                image: pendingNewRecipePhotoDataUrl || `https://placehold.co/600x360/15987E/FFFFFF?text=${encodeURIComponent(name.slice(0, 20))}`,
+                image: (document.getElementById('new-recipe-image-url')?.value || '').trim() || pendingNewRecipePhotoDataUrl || `https://placehold.co/600x360/15987E/FFFFFF?text=${encodeURIComponent(name.slice(0, 20))}`,
                 ingredients,
                 ingredientItems,
                 steps
@@ -6881,7 +6938,9 @@
             const prev = document.getElementById('new-recipe-photo-preview');
             if (prev) prev.classList.add('hidden');
             const lbl = document.getElementById('new-recipe-photo-label');
-            if (lbl) lbl.textContent = 'Upload Foto Minuman';
+            if (lbl) lbl.textContent = 'Upload Foto dari HP/PC';
+            const urlInput = document.getElementById('new-recipe-image-url');
+            if (urlInput) urlInput.value = '';
             renderOwnerRecipesMaster();
             showToast('Resep baru berhasil disimpan!');
         }
@@ -6895,6 +6954,40 @@
 
         let pendingEditRecipePhotoDataUrl = null;
 
+     function previewEditRecipeImageUrl(url) {
+         const val = String(url || '').trim();
+         const prev = document.getElementById('edit-recipe-photo-preview');
+         const lbl = document.getElementById('edit-recipe-photo-label');
+         const fileInput = document.getElementById('edit-recipe-photo-input');
+         const existingInput = document.getElementById('edit-recipe-existing-photo');
+         if (val) {
+             pendingEditRecipePhotoDataUrl = null;
+             if (fileInput) fileInput.value = '';
+             if (lbl) lbl.textContent = 'Upload Foto dari HP/PC';
+             if (existingInput) existingInput.value = val;
+             if (prev) prev.src = val;
+         } else if (!pendingEditRecipePhotoDataUrl) {
+             if (existingInput) existingInput.value = '';
+             if (prev) prev.src = 'https://placehold.co/600x360/15987E/FFFFFF?text=Resep+UGIEE';
+         }
+     }
+     window.previewEditRecipeImageUrl = previewEditRecipeImageUrl;
+
+     function clearEditRecipeImage() {
+         pendingEditRecipePhotoDataUrl = null;
+         const urlInput = document.getElementById('edit-recipe-image-url');
+         const fileInput = document.getElementById('edit-recipe-photo-input');
+         const existingInput = document.getElementById('edit-recipe-existing-photo');
+         const prev = document.getElementById('edit-recipe-photo-preview');
+         const lbl = document.getElementById('edit-recipe-photo-label');
+         if (urlInput) urlInput.value = '';
+         if (fileInput) fileInput.value = '';
+         if (existingInput) existingInput.value = '';
+         if (prev) prev.src = 'https://placehold.co/600x360/15987E/FFFFFF?text=Resep+UGIEE';
+         if (lbl) lbl.textContent = 'Upload Foto dari HP/PC';
+     }
+     window.clearEditRecipeImage = clearEditRecipeImage;
+
      async function handleEditRecipePhotoChange(event) {
          const file = event.target.files?.[0];
          if (!file) return;
@@ -6902,6 +6995,8 @@
              pendingEditRecipePhotoDataUrl = await compressImageFile(file, 720, 0.72);
              const prev = document.getElementById('edit-recipe-photo-preview');
              const lbl = document.getElementById('edit-recipe-photo-label');
+             const urlInput = document.getElementById('edit-recipe-image-url');
+             if (urlInput) urlInput.value = '';
              if (prev) prev.src = pendingEditRecipePhotoDataUrl;
              if (lbl) lbl.textContent = file.name;
          } catch (e) {
@@ -6923,7 +7018,11 @@
          document.getElementById('edit-recipe-steps').value = (recipe.steps || []).join('\n');
 
          const lbl = document.getElementById('edit-recipe-photo-label');
-         if (lbl) lbl.textContent = 'Ganti Foto';
+         if (lbl) lbl.textContent = 'Upload Foto dari HP/PC';
+         const urlInput = document.getElementById('edit-recipe-image-url');
+         if (urlInput) {
+             urlInput.value = (recipe.image && /^https?:\/\//i.test(recipe.image)) ? recipe.image : '';
+         }
          const prev = document.getElementById('edit-recipe-photo-preview');
          if (prev) prev.src = recipe.image || 'https://placehold.co/600x360/15987E/FFFFFF?text=Resep+UGIEE';
 
@@ -6957,6 +7056,7 @@
          const steps = (document.getElementById('edit-recipe-steps')?.value || '')
              .split('\n').map(s => s.trim()).filter(Boolean);
          const existingPhoto = document.getElementById('edit-recipe-existing-photo')?.value || '';
+         const urlPhoto = (document.getElementById('edit-recipe-image-url')?.value || '').trim();
 
          if (!name) return;
 
@@ -6964,7 +7064,7 @@
          recipe.category = category;
          recipe.ingredients = ingredients;
          recipe.steps = steps;
-         recipe.image = pendingEditRecipePhotoDataUrl || existingPhoto || `https://placehold.co/600x360/15987E/FFFFFF?text=${encodeURIComponent(name.slice(0, 20))}`;
+         recipe.image = urlPhoto || pendingEditRecipePhotoDataUrl || existingPhoto || `https://placehold.co/600x360/15987E/FFFFFF?text=${encodeURIComponent(name.slice(0, 20))}`;
 
          saveDatabase();
          if (typeof pushDatabaseToFirestore === 'function') {
