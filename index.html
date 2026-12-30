@@ -283,7 +283,7 @@
 
 
     <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-3 right-3 left-3 md:left-auto md:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+    <div id="toast-container" class="fixed top-3 right-3 left-3 md:left-auto md:w-96 z-[70] flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- ========================================== -->
     <!-- GERBANG LOGIN WAJIB (KARYAWAN & OWNER)     -->
@@ -392,7 +392,7 @@
     </div>
 
     <!-- Modal Konfirmasi Custom -->
-    <div id="custom-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="custom-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-[60] hidden items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 shadow-2xl border border-brand-sageBorder transform transition-all">
             <div class="flex items-start gap-3">
                 <div class="p-3 rounded-2xl bg-brand-beeLight text-brand-bee shrink-0">
@@ -411,7 +411,7 @@
     </div>
 
     <!-- Modal Riwayat Pengumuman Karyawan -->
-    <div id="emp-announcement-history-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="emp-announcement-history-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-[60] hidden items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-brand-sageBorder flex flex-col max-h-[85vh]">
             <div class="flex items-center justify-between pb-3 border-b border-brand-sageBorder">
                 <h3 class="text-base sm:text-lg font-extrabold text-brand-ink flex items-center gap-2">
@@ -432,7 +432,7 @@
     </div>
 
     <!-- Modal Laporan WhatsApp Siap Salin -->
-    <div id="wa-report-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="wa-report-modal" class="fixed inset-0 bg-black/55 backdrop-blur-xs z-[60] hidden items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-brand-sageBorder flex flex-col max-h-[90vh]">
             <div class="flex items-center justify-between pb-3 border-b border-brand-sageBorder">
                 <h3 id="wa-report-modal-title" class="text-base sm:text-lg font-extrabold text-brand-ink flex items-center gap-2">
@@ -820,7 +820,7 @@
                 </div>
 
                 <!-- Search & Filter Chips -->
-                <div class="sticky top-[104px] z-20 bg-white/95 backdrop-blur-xs py-2 space-y-2.5 border-b border-brand-sageBorder/50">
+                <div class="sticky top-[112px] sm:top-[108px] z-20 bg-white/95 backdrop-blur-xs py-2 space-y-2.5 border-b border-brand-sageBorder/50">
                     <div class="relative">
                         <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
                         <input type="text" id="emp-opname-search" oninput="renderEmployeeStockOpname()" placeholder="Cari nama bahan baku..."
@@ -914,7 +914,7 @@
                         Kosongkan Keranjang
                     </button>
                 </div>
-                        <section id="delivery-queue-card" class="hidden mt-3 p-3.5 sm:p-4 rounded-2xl border-2 border-brand-bee/50 bg-brand-beeLight/20 space-y-3" style="display:none;">
+                        <div id="delivery-queue-card" class="hidden mt-3 p-3.5 sm:p-4 rounded-2xl border-2 border-brand-bee/50 bg-brand-beeLight/20 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <h4 class="text-sm font-black text-brand-ink">Pesanan Masuk Delivery (Antang Raya &amp; Kampus Unimerz)</h4>
@@ -923,7 +923,7 @@
                                 <span id="delivery-queue-outlet-badge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-brand-teal/10 text-brand-teal border border-brand-teal/30">Menunggu sesi...</span>
                             </div>
                             <div id="delivery-orders-queue" class="space-y-2.5"></div>
-                        </section>
+                        </div>
 
 
                 <div id="shift-lock-banner-pos" class="hidden p-3.5 rounded-2xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"></div>
@@ -2401,7 +2401,7 @@
     </main>
 
     <!-- Modal Pratinjau Foto Bukti -->
-    <div id="photo-preview-modal" onclick="closePhotoPreviewModal()" class="fixed inset-0 bg-black/80 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div id="photo-preview-modal" onclick="closePhotoPreviewModal()" class="fixed inset-0 bg-black/80 backdrop-blur-xs z-[60] hidden items-center justify-center p-4">
         <div onclick="event.stopPropagation()" class="bg-white rounded-3xl max-w-md w-full p-4 shadow-2xl space-y-3">
             <div class="flex items-center justify-between">
                 <h4 id="photo-preview-title" class="text-sm font-extrabold text-brand-ink">Bukti Dokumentasi</h4>
@@ -2712,7 +2712,7 @@
     </div>
     
     <!-- Modal Kamera Depan Otomatis Wajib Selfie Absensi -->
-    <div id="selfie-camera-modal" class="fixed inset-0 bg-black/85 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div id="selfie-camera-modal" class="fixed inset-0 bg-black/85 backdrop-blur-xs z-[60] hidden items-center justify-center p-4">
         <div class="bg-white rounded-3xl max-w-md w-full p-4 sm:p-5 shadow-2xl border border-brand-sageBorder space-y-3.5">
             <div class="flex items-center justify-between pb-2 border-b border-brand-sageBorder">
                 <div class="flex items-center gap-2">
@@ -5584,43 +5584,11 @@
         function adjustMenuSaleQty(menuId, delta) {
             if (!currentSession || currentSession.role !== 'employee') return;
             showToast('Data Penjualan Outlet dikunci karena terisi otomatis dari penjualan POS.', 'warning');
-            return;
-            const emp = getEmployeeUser(currentSession.employeeId);
-            const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
-            if (lockState.locked) {
-                showToast('Absen masuk dulu untuk mencatat penjualan.', 'warning');
-                return;
-            }
-            const sales = getOrInitOutletSales(activeDateKey, emp.outletId);
-            if (!sales.entries) sales.entries = {};
-            const next = Math.max(0, (Number(sales.entries[menuId]) || 0) + delta);
-            sales.entries[menuId] = next;
-            sales.lastUpdated = `${formatShortTime(getWitaDateObj())} WITA`;
-            const record = getUserRecord(activeDateKey, emp.id);
-            if (record.autoSyncSales !== false) {
-                record.revenueAchieved = getOutletSalesTotals(activeDateKey, emp.outletId).totalRevenue;
-            }
-            saveDatabase();
-            renderAll();
         }
 
         function setMenuSaleQty(menuId, rawVal) {
             if (!currentSession || currentSession.role !== 'employee') return;
             showToast('Data Penjualan Outlet dikunci karena terisi otomatis dari penjualan POS.', 'warning');
-            return;
-            const emp = getEmployeeUser(currentSession.employeeId);
-            const lockState = getEmployeeShiftLockState(activeDateKey, emp.id);
-            if (lockState.locked) return;
-            const sales = getOrInitOutletSales(activeDateKey, emp.outletId);
-            if (!sales.entries) sales.entries = {};
-            sales.entries[menuId] = Math.max(0, Number(rawVal) || 0);
-            sales.lastUpdated = `${formatShortTime(getWitaDateObj())} WITA`;
-            const record = getUserRecord(activeDateKey, emp.id);
-            if (record.autoSyncSales !== false) {
-                record.revenueAchieved = getOutletSalesTotals(activeDateKey, emp.outletId).totalRevenue;
-            }
-            saveDatabase();
-            renderAll();
         }
 
         function renderEmployeeOutletSales() {
@@ -5863,6 +5831,7 @@
             }
             grid.innerHTML = filtered.map(r => {
                 const imgSrc = r.image || 'https://placehold.co/240x240/15987E/FFFFFF?text=UGIEE';
+                const safeImgSrc = escapeHtml(imgSrc).replace(/'/g, '&#39;');
                 const safeName = escapeHtml(r.name).replace(/'/g, '&#39;');
                 const safeId = escapeHtml(String(r.id)).replace(/'/g, '&#39;');
                 const ings = Array.isArray(r.ingredients) ? r.ingredients : [];
@@ -5873,7 +5842,7 @@
                     <div role="button" tabindex="0" onclick="toggleEmployeeRecipeDetail('${safeId}')"
                         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleEmployeeRecipeDetail('${safeId}');}"
                         class="flex items-start gap-3 cursor-pointer select-none focus:outline-none">
-                        <button type="button" onclick="event.stopPropagation(); openPhotoPreviewModal('${imgSrc}', '${safeName}')"
+                        <button type="button" onclick="event.stopPropagation(); openPhotoPreviewModal('${safeImgSrc}', '${safeName}')"
                             class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-brand-sageBorder bg-brand-sageBg shrink-0 relative group">
                             <img src="${imgSrc}" alt="${escapeHtml(r.name)}"
                                 onerror="this.src='https://placehold.co/240x240/15987E/FFFFFF?text=UGIEE'"
@@ -11444,6 +11413,492 @@
         }
         window.addEventListener("DOMContentLoaded", () => setTimeout(checkAndSyncDeliveryOrders, 400));
         setInterval(checkAndSyncDeliveryOrders, 1200);
+    </script>
+
+
+    <!-- ========================================== -->
+    <!-- FITUR LIVE CHAT (KARYAWAN & OWNER)         -->
+    <!-- Hemat Kuota & Performa Tinggi (Firestore)  -->
+    <!-- ========================================== -->
+    <style>
+        #livechat-fab {
+            position: fixed;
+            right: 16px;
+            bottom: 88px;
+            z-index: 45;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 54px;
+            height: 54px;
+            border-radius: 9999px;
+            background: linear-gradient(135deg, #15987E 0%, #0F7A65 100%);
+            color: #ffffff;
+            box-shadow: 0 10px 25px -5px rgba(21, 152, 126, 0.45), 0 4px 10px -2px rgba(23, 38, 34, 0.15);
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        #livechat-fab:hover {
+            transform: scale(1.06);
+        }
+        #livechat-fab:active {
+            transform: scale(0.95);
+        }
+        @media (min-width: 768px) {
+            #livechat-fab {
+                bottom: 24px;
+                right: 24px;
+            }
+        }
+        #livechat-unread-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            min-width: 20px;
+            height: 20px;
+            padding: 0 5px;
+            border-radius: 9999px;
+            background: #dc2626;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 900;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #ffffff;
+        }
+        #livechat-panel {
+            position: fixed;
+            right: 12px;
+            bottom: 88px;
+            left: 12px;
+            max-width: 400px;
+            height: 70vh;
+            max-height: 540px;
+            margin-left: auto;
+            z-index: 48;
+            display: none;
+            flex-direction: column;
+            background: #ffffff;
+            border: 2px solid #C7D8C7;
+            border-radius: 24px;
+            box-shadow: 0 20px 45px -10px rgba(23, 38, 34, 0.25);
+            overflow: hidden;
+            animation: fadeIn 0.2s ease-out;
+        }
+        @media (min-width: 768px) {
+            #livechat-panel {
+                bottom: 88px;
+                right: 24px;
+                left: auto;
+                width: 390px;
+            }
+        }
+    </style>
+
+    <!-- Tombol Floating Live Chat -->
+    <button type="button" id="livechat-fab" onclick="window.toggleLiveChatPanel()" aria-label="Buka Live Chat">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span id="livechat-unread-badge">0</span>
+    </button>
+
+    <!-- Panel Drawer Live Chat -->
+    <div id="livechat-panel" role="dialog" aria-label="Live Chat UGIEE SuperTim">
+        <!-- Header -->
+        <div class="px-4 py-3 bg-gradient-to-r from-brand-teal to-brand-tealDark text-white flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0">
+                    <span class="text-base">💬</span>
+                </div>
+                <div class="min-w-0">
+                    <h4 class="text-sm font-black leading-tight truncate">Live Chat SuperTim</h4>
+                    <p id="livechat-subtitle" class="text-[10px] font-semibold text-white/85 truncate">Hemat kuota • Max 60 pesan terbaru</p>
+                </div>
+            </div>
+            <button type="button" onclick="window.toggleLiveChatPanel(false)" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white transition" aria-label="Tutup Live Chat">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Room Tabs -->
+        <div class="px-3 py-2 bg-brand-sageBg border-b border-brand-sageBorder space-y-2 shrink-0">
+            <div class="grid grid-cols-2 gap-1.5">
+                <button type="button" id="lc-tab-all" onclick="window.switchLiveChatRoom('all')"
+                    class="py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold bg-brand-teal text-white transition">
+                    👥 Grup Semua
+                </button>
+                <button type="button" id="lc-tab-dm" onclick="window.switchLiveChatRoom('dm')"
+                    class="py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold bg-white text-gray-700 border border-brand-sageBorder transition">
+                    🔒 Privat Owner
+                </button>
+            </div>
+            <!-- Pilihan Outlet (Khusus Owner di mode Privat) -->
+            <select id="lc-owner-outlet-select" onchange="window.onLiveChatOwnerOutletChange(this.value)"
+                class="hidden w-full py-1.5 px-2.5 rounded-xl border border-brand-sageBorder bg-white text-[11px] font-extrabold text-brand-ink focus:outline-none focus:border-brand-teal">
+                <option value="ugiee_antang_raya">DM: UGIEE – Antang Raya</option>
+                <option value="ugiee_paleo_raya">DM: UGIEE – Paleo Raya</option>
+                <option value="ugiee_batua_raya">DM: UGIEE – Batua Raya</option>
+                <option value="ugiee_tamalate">DM: UGIEE – Tamalate</option>
+                <option value="ugiee_tamangapa">DM: UGIEE – Tamangapa</option>
+                <option value="ugiee_kampus_unhas">DM: UGIEE – Kampus Unhas</option>
+                <option value="ugiee_kampus_unimerz">DM: UGIEE – Kampus Unimerz</option>
+                <option value="ugiee_kampus_unibos">DM: UGIEE – Kampus Unibos</option>
+            </select>
+        </div>
+
+        <!-- Message List -->
+        <div id="livechat-messages" class="flex-1 overflow-y-auto p-3 space-y-2.5 bg-[#F7FAF8]">
+            <div class="text-center text-xs font-bold text-gray-400 py-8">Menghubungkan ke Live Chat...</div>
+        </div>
+
+        <!-- Input Form -->
+        <form onsubmit="window.sendLiveChatMessage(event)" class="p-2.5 bg-white border-t border-brand-sageBorder flex items-center gap-2 shrink-0">
+            <input type="text" id="livechat-input" maxlength="500" autocomplete="off"
+                placeholder="Tulis pesan (maks 500 karakter)..."
+                class="flex-1 min-h-[40px] px-3.5 py-2 rounded-2xl border border-brand-sageBorder bg-brand-sageBg/50 focus:bg-white focus:border-brand-teal text-xs font-semibold text-brand-ink focus:outline-none">
+            <button type="submit" id="livechat-send-btn"
+                class="min-h-[40px] px-3.5 rounded-2xl bg-brand-teal active:bg-brand-tealDark text-white text-xs font-extrabold flex items-center justify-center gap-1 shrink-0 transition disabled:opacity-50">
+                <span>Kirim</span>
+            </button>
+        </form>
+    </div>
+
+    <script type="module">
+        import { collection, addDoc, onSnapshot, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const LC_APP_ID = typeof __app_id !== 'undefined' ? __app_id : 'ugieesupertim-prod';
+        const LC_SEEN_KEY = 'ugiee_livechat_last_seen_v1';
+        const LC_MAX_MSGS = 60;
+        const LC_COOLDOWN_MS = 600;
+
+        let lcUnsub = null;
+        let lcSessionKey = '';
+        let lcIsOpen = false;
+        let lcRoomMode = 'all'; // 'all' | 'dm'
+        let lcOwnerTargetOutlet = 'ugiee_antang_raya';
+        let lcMessages = [];
+        let lcLastSendAt = 0;
+        let lcInitialLoadDone = false;
+
+        function lcEscape(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function lcGetSeenMap() {
+            try { return JSON.parse(localStorage.getItem(LC_SEEN_KEY) || '{}'); } catch (e) { return {}; }
+        }
+
+        function lcMarkSeen(roomId) {
+            try {
+                const map = lcGetSeenMap();
+                map[roomId] = Date.now();
+                localStorage.setItem(LC_SEEN_KEY, JSON.stringify(map));
+            } catch (e) {}
+        }
+
+        function lcGetCurrentRoomId() {
+            const session = window.currentSession;
+            if (lcRoomMode === 'all') return 'all';
+            if (session?.role === 'owner') return 'dm_' + lcOwnerTargetOutlet;
+            return 'dm_' + (session?.outletId || 'ugiee_antang_raya');
+        }
+
+        function lcGetSenderIdentity() {
+            const session = window.currentSession;
+            if (!session) return { id: 'anon', name: 'Guest', role: 'guest', outletId: '' };
+            if (session.role === 'owner') {
+                return { id: 'owner', name: 'Owner Pusat', role: 'owner', outletId: 'ALL' };
+            }
+            const empNameEl = document.getElementById('header-session-user-name');
+            const outletNameEl = document.getElementById('top-locked-outlet-name');
+            return {
+                id: session.employeeId || 'emp',
+                name: (empNameEl?.textContent || 'Karyawan').trim(),
+                role: 'employee',
+                outletId: session.outletId || '',
+                outletName: (outletNameEl?.textContent || '').replace('UGIEE – ', '').trim()
+            };
+        }
+
+        function lcPlayChime() {
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(660, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.exponentialRampToValueAtTime(0.12, now + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } catch (e) {}
+        }
+
+        function lcUpdateUnreadBadge() {
+            const badge = document.getElementById('livechat-unread-badge');
+            const session = window.currentSession;
+            if (!badge || !session) return;
+            const me = lcGetSenderIdentity();
+            const seenMap = lcGetSeenMap();
+
+            const accessibleRoomDm = session.role === 'owner' ? null : ('dm_' + (session.outletId || ''));
+            let unread = 0;
+            lcMessages.forEach(m => {
+                if (m.senderId === me.id) return;
+                const rid = m.roomId || 'all';
+                if (session.role !== 'owner' && rid !== 'all' && rid !== accessibleRoomDm) return;
+                const lastSeen = Number(seenMap[rid] || 0);
+                if ((Number(m.createdAt) || 0) > lastSeen) unread++;
+            });
+
+            if (unread > 0 && !lcIsOpen) {
+                badge.textContent = unread > 9 ? '9+' : String(unread);
+                badge.style.display = 'flex';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        function lcFormatTime(ts) {
+            if (!ts) return '';
+            const d = new Date(ts);
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            return `${hh}:${mm}`;
+        }
+
+        function lcRenderMessages() {
+            const container = document.getElementById('livechat-messages');
+            const session = window.currentSession;
+            if (!container || !session) return;
+
+            const activeRoomId = lcGetCurrentRoomId();
+            const me = lcGetSenderIdentity();
+            const filtered = lcMessages
+                .filter(m => (m.roomId || 'all') === activeRoomId)
+                .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center text-xs font-bold text-gray-400 py-8">Belum ada pesan di ruangan ini.<br>Mulai percakapan sekarang!</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(m => {
+                const isMine = m.senderId === me.id;
+                const isOwner = m.senderRole === 'owner';
+                const roleTag = isOwner
+                    ? '<span class="px-1.5 py-0.5 rounded bg-brand-bee text-brand-ink text-[9px] font-black">OWNER</span>'
+                    : (m.outletName ? `<span class="text-[9px] font-bold text-gray-400">${lcEscape(m.outletName)}</span>` : '');
+
+                return `
+                    <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}">
+                        <div class="flex items-center gap-1.5 mb-0.5 px-1">
+                            <span class="text-[10px] font-extrabold ${isMine ? 'text-brand-tealDark' : 'text-gray-600'}">${lcEscape(isMine ? 'Anda' : (m.senderName || 'User'))}</span>
+                            ${!isMine ? roleTag : ''}
+                        </div>
+                        <div class="max-w-[82%] px-3 py-2 rounded-2xl text-xs leading-relaxed shadow-xs ${
+                            isMine
+                                ? 'bg-brand-teal text-white rounded-br-sm'
+                                : (isOwner ? 'bg-brand-beeLight border border-brand-bee/50 text-brand-ink rounded-bl-sm' : 'bg-white border border-brand-sageBorder text-brand-ink rounded-bl-sm')
+                        }">
+                            <div class="whitespace-pre-wrap break-words">${lcEscape(m.text || '')}</div>
+                            <div class="text-[9px] mt-1 text-right ${isMine ? 'text-white/75' : 'text-gray-400'}">${lcFormatTime(m.createdAt)}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function lcUpdateTabUi() {
+            const tabAll = document.getElementById('lc-tab-all');
+            const tabDm = document.getElementById('lc-tab-dm');
+            const ownerSel = document.getElementById('lc-owner-outlet-select');
+            const session = window.currentSession;
+
+            if (tabAll) {
+                tabAll.className = lcRoomMode === 'all'
+                    ? 'py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold bg-brand-teal text-white transition'
+                    : 'py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold bg-white text-gray-700 border border-brand-sageBorder transition';
+            }
+            if (tabDm) {
+                tabDm.className = lcRoomMode === 'dm'
+                    ? 'py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold bg-brand-teal text-white transition'
+                    : 'py-1.5 px-2.5 rounded-xl text-[11px] font-extrabold bg-white text-gray-700 border border-brand-sageBorder transition';
+                tabDm.textContent = session?.role === 'owner' ? '🔒 DM Outlet' : '🔒 Privat Owner';
+            }
+            if (ownerSel) {
+                ownerSel.classList.toggle('hidden', !(lcRoomMode === 'dm' && session?.role === 'owner'));
+            }
+        }
+
+        window.toggleLiveChatPanel = function (forceState) {
+            const panel = document.getElementById('livechat-panel');
+            if (!panel) return;
+            lcIsOpen = typeof forceState === 'boolean' ? forceState : !lcIsOpen;
+            panel.style.display = lcIsOpen ? 'flex' : 'none';
+            if (lcIsOpen) {
+                lcUpdateTabUi();
+                lcMarkSeen(lcGetCurrentRoomId());
+                lcUpdateUnreadBadge();
+                lcRenderMessages();
+                setTimeout(() => document.getElementById('livechat-input')?.focus(), 100);
+            }
+        };
+
+        window.switchLiveChatRoom = function (mode) {
+            lcRoomMode = mode === 'dm' ? 'dm' : 'all';
+            lcUpdateTabUi();
+            lcMarkSeen(lcGetCurrentRoomId());
+            lcUpdateUnreadBadge();
+            lcRenderMessages();
+        };
+
+        window.onLiveChatOwnerOutletChange = function (outletId) {
+            if (!outletId) return;
+            lcOwnerTargetOutlet = outletId;
+            lcMarkSeen(lcGetCurrentRoomId());
+            lcUpdateUnreadBadge();
+            lcRenderMessages();
+        };
+
+        window.sendLiveChatMessage = async function (event) {
+            if (event) event.preventDefault();
+            const db = window.fbDb;
+            const session = window.currentSession;
+            const input = document.getElementById('livechat-input');
+            const btn = document.getElementById('livechat-send-btn');
+            if (!input || !session) return;
+
+            const text = (input.value || '').trim().slice(0, 500);
+            if (!text) return;
+
+            const now = Date.now();
+            if (now - lcLastSendAt < LC_COOLDOWN_MS) return;
+            if (!db) {
+                alert('Koneksi cloud belum siap. Tunggu sebentar lalu coba kirim lagi.');
+                return;
+            }
+
+            lcLastSendAt = now;
+            if (btn) btn.disabled = true;
+            input.value = '';
+
+            try {
+                const me = lcGetSenderIdentity();
+                const roomId = lcGetCurrentRoomId();
+                const colRef = collection(db, 'artifacts', LC_APP_ID, 'public', 'data', 'live_chats');
+                await addDoc(colRef, {
+                    roomId,
+                    text,
+                    senderId: me.id,
+                    senderName: me.name,
+                    senderRole: me.role,
+                    outletId: me.outletId || '',
+                    outletName: me.outletName || '',
+                    createdAt: now
+                });
+                lcMarkSeen(roomId);
+            } catch (err) {
+                console.warn('Gagal mengirim pesan Live Chat:', err);
+                input.value = text;
+            } finally {
+                if (btn) btn.disabled = false;
+                input.focus();
+            }
+        };
+
+        function startLiveChatListener() {
+            if (lcUnsub) { lcUnsub(); lcUnsub = null; }
+            const db = window.fbDb;
+            const session = window.currentSession;
+            const fab = document.getElementById('livechat-fab');
+            const panel = document.getElementById('livechat-panel');
+
+            if (!db || !session || (session.role !== 'employee' && session.role !== 'owner')) {
+                if (fab) fab.style.display = 'none';
+                if (panel) panel.style.display = 'none';
+                lcIsOpen = false;
+                return;
+            }
+
+            if (fab) fab.style.display = 'flex';
+            lcUpdateTabUi();
+            lcInitialLoadDone = false;
+
+            const colRef = collection(db, 'artifacts', LC_APP_ID, 'public', 'data', 'live_chats');
+            const q = query(colRef, orderBy('createdAt', 'desc'), limit(LC_MAX_MSGS));
+            lcUnsub = onSnapshot(q, (snapshot) => {
+                const me = lcGetSenderIdentity();
+                const nextMsgs = [];
+                let hasNewIncoming = false;
+                const prevIds = new Set(lcMessages.map(x => x.id));
+
+                snapshot.forEach((docSnap) => {
+                    const data = docSnap.data() || {};
+                    const msg = { id: docSnap.id, ...data };
+                    nextMsgs.push(msg);
+                    if (lcInitialLoadDone && !prevIds.has(docSnap.id) && msg.senderId !== me.id) {
+                        const rid = msg.roomId || 'all';
+                        const myDm = 'dm_' + (session.outletId || '');
+                        if (session.role === 'owner' || rid === 'all' || rid === myDm) {
+                            hasNewIncoming = true;
+                        }
+                    }
+                });
+
+                lcMessages = nextMsgs;
+                lcInitialLoadDone = true;
+
+                if (lcIsOpen) {
+                    lcMarkSeen(lcGetCurrentRoomId());
+                    lcRenderMessages();
+                } else if (hasNewIncoming) {
+                    lcPlayChime();
+                }
+                lcUpdateUnreadBadge();
+            }, (err) => {
+                console.warn('Listener Live Chat berhenti:', err);
+                const container = document.getElementById('livechat-messages');
+                if (container) {
+                    container.innerHTML = `<div class="text-center text-xs font-bold text-amber-700 py-6 px-3">Live Chat menunggu izin Firestore Rules pada koleksi <code>live_chats</code>.</div>`;
+                }
+            });
+        }
+
+        function checkLiveChatSession() {
+            const db = window.fbDb;
+            const session = window.currentSession;
+            const key = (db && session && (session.role === 'employee' || session.role === 'owner'))
+                ? `${session.role}:${session.employeeId || 'owner'}:${session.outletId || 'ALL'}`
+                : '';
+            if (key !== lcSessionKey) {
+                lcSessionKey = key;
+                startLiveChatListener();
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => setTimeout(checkLiveChatSession, 500));
+        setInterval(checkLiveChatSession, 1200);
     </script>
 
 </body>
