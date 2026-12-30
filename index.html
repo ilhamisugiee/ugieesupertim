@@ -3034,7 +3034,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { initializeFirestore, doc, setDoc, onSnapshot, collection, query, where, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { initializeFirestore, doc, setDoc, addDoc, deleteDoc, onSnapshot, collection, query, where, orderBy, limit, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ==========================================
         // INISIALISASI FIREBASE & CLOUD SYNC ENGINE
@@ -8550,6 +8550,79 @@
     <script>
         window.onload = function () { window.print(); };
     <\/script>
+
+    <!-- ========================================== -->
+    <!-- FITUR LIVE CHAT (KARYAWAN & OWNER)         -->
+    <!-- ========================================== -->
+    <button type="button" id="ugiee-chat-fab" onclick="toggleLiveChatModal()"
+        aria-label="Buka Live Chat Tim"
+        class="hidden fixed bottom-24 right-4 sm:bottom-6 sm:right-6 z-40 h-13 px-4 py-3 rounded-full bg-gradient-to-br from-brand-teal to-brand-tealDark text-white shadow-xl shadow-brand-teal/30 border-2 border-white flex items-center gap-2 hover:scale-105 active:scale-95 transition">
+        <i data-lucide="message-circle" class="w-5 h-5"></i>
+        <span class="text-xs font-extrabold tracking-tight">Live Chat</span>
+        <span id="ugiee-chat-unread-badge" class="hidden min-w-[18px] h-[18px] px-1 rounded-full bg-brand-bee text-brand-ink text-[10px] font-black items-center justify-center">0</span>
+    </button>
+
+    <div id="ugiee-chat-modal" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-lg h-[82vh] sm:h-[600px] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-brand-sageBorder flex flex-col overflow-hidden">
+            <!-- Header Chat -->
+            <div class="px-4 py-3 bg-gradient-to-r from-brand-teal to-brand-tealDark text-white flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+                        <i data-lucide="messages-square" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-black leading-tight truncate">Live Chat UGIEE! SuperTim</h3>
+                        <p id="ugiee-chat-subtitle" class="text-[10px] text-white/85 font-semibold truncate">Hemat kuota • 50 pesan terbaru</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span id="ugiee-chat-status-dot" class="w-2 h-2 rounded-full bg-brand-bee" title="Status Koneksi Chat"></span>
+                    <button type="button" onclick="toggleLiveChatModal(false)" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition" aria-label="Tutup Chat">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Selector Room (Grup / DM) -->
+            <div class="px-3.5 py-2.5 bg-brand-sageBg border-b border-brand-sageBorder flex items-center gap-2 shrink-0">
+                <label for="ugiee-chat-room-select" class="text-[11px] font-extrabold text-brand-ink shrink-0">Ruang:</label>
+                <select id="ugiee-chat-room-select" onchange="onLiveChatRoomChange(this.value)"
+                    class="flex-1 min-w-0 min-h-[36px] px-2.5 py-1 rounded-xl border border-brand-sageBorder bg-white text-xs font-extrabold text-brand-ink focus:outline-none focus:border-brand-teal">
+                    <option value="group_all">💬 Grup Semua Tim (8 Cabang + Owner)</option>
+                </select>
+                <button type="button" id="ugiee-chat-refresh-btn" onclick="reloadLiveChatRoom()" title="Muat ulang pesan"
+                    class="min-h-[36px] w-9 rounded-xl bg-white border border-brand-sageBorder text-brand-teal flex items-center justify-center hover:bg-brand-sageLight transition shrink-0">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <!-- Area Pesan -->
+            <div id="ugiee-chat-messages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 bg-brand-sageBg/40">
+                <div class="h-full flex items-center justify-center text-xs font-bold text-gray-400">
+                    Pilih ruang chat untuk memulai percakapan...
+                </div>
+            </div>
+
+            <!-- Footer Input Kirim Pesan -->
+            <form id="ugiee-chat-form" onsubmit="handleSendLiveChatMessage(event)" class="p-3 bg-white border-t border-brand-sageBorder space-y-1.5 shrink-0 safe-pb">
+                <div class="flex items-center gap-2">
+                    <input type="text" id="ugiee-chat-input" maxlength="500" autocomplete="off"
+                        placeholder="Ketik pesan (maks. 500 karakter)..."
+                        class="flex-1 min-h-[44px] px-3.5 py-2 rounded-2xl border border-brand-sageBorder bg-brand-sageBg/50 focus:bg-white focus:border-brand-teal text-xs sm:text-sm font-medium text-brand-ink focus:outline-none">
+                    <button type="submit" id="ugiee-chat-send-btn"
+                        class="min-h-[44px] px-4 rounded-2xl bg-brand-teal active:bg-brand-tealDark text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm shrink-0 transition">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                        <span class="hidden sm:inline">Kirim</span>
+                    </button>
+                </div>
+                <div class="flex items-center justify-between text-[10px] text-gray-400 font-semibold px-1">
+                    <span>Teks saja agar hemat kuota &amp; cepat</span>
+                    <span id="ugiee-chat-char-count">0/500</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
 </body>
 </html>`);
         }
@@ -9450,18 +9523,124 @@
             return [{ matId: cupMat, qty: 1 }, { matId: strawMat, qty: 1 }];
         }
 
+        const POS_LOW_STOCK_THRESHOLD = 5;
+
+        function getPosMaterialInfo(matId) {
+            const mats = Array.isArray(db.masterMaterials) ? db.masterMaterials : [];
+            const found = mats.find(m => m.id === matId);
+            return found ? { name: found.name || matId, unit: found.unit || '' } : { name: matId, unit: '' };
+        }
+
+        function getPosCartIngredientUsage(outletId) {
+            const usage = {};
+            const allMenus = getMenuItemsForOutlet(outletId);
+            const menuMap = Object.fromEntries(allMenus.map(m => [m.id, m]));
+            Object.entries(posCart).forEach(([menuId, rawQty]) => {
+                const qty = Math.max(0, Number(rawQty) || 0);
+                const menuObj = menuMap[menuId];
+                if (!menuObj || qty <= 0) return;
+                const recipe = getDefaultIngredientsForMenu(menuObj);
+                recipe.forEach(ing => {
+                    const reqQty = Number(ing.qty) || 0;
+                    if (!ing.matId || reqQty <= 0) return;
+                    usage[ing.matId] = Math.round(((usage[ing.matId] || 0) + qty * reqQty) * 100) / 100;
+                });
+            });
+            return usage;
+        }
+
+        function getPosMenuStockStatus(menuObj, outletId, dateKey, empName) {
+            const recipe = getDefaultIngredientsForMenu(menuObj);
+            const opname = getOrInitOutletOpname(dateKey, outletId, empName || '');
+            const entries = (opname && opname.entries) ? opname.entries : {};
+            const cartUsage = getPosCartIngredientUsage(outletId);
+
+            let maxQty = Infinity;
+            let availableQty = Infinity;
+            let limitingMaterial = null;
+            let limitingAvailableMaterial = null;
+            let hasValidIng = false;
+
+            recipe.forEach(ing => {
+                const reqQty = Number(ing.qty) || 0;
+                if (!ing.matId || reqQty <= 0) return;
+                hasValidIng = true;
+                const entry = entries[ing.matId] || { initial: 0, in: 0, out: 0 };
+                const remaining = Math.round(((Number(entry.initial) || 0) + (Number(entry.in) || 0) - (Number(entry.out) || 0)) * 100) / 100;
+                const usedInCart = Number(cartUsage[ing.matId]) || 0;
+                const netRemaining = Math.round((remaining - usedInCart) * 100) / 100;
+
+                const possible = remaining <= 0 ? 0 : Math.floor(remaining / reqQty);
+                const possibleAfterCart = netRemaining <= 0 ? 0 : Math.floor(netRemaining / reqQty);
+                const matInfo = getPosMaterialInfo(ing.matId);
+
+                if (possible < maxQty) {
+                    maxQty = possible;
+                    limitingMaterial = { matId: ing.matId, name: matInfo.name, unit: matInfo.unit, remaining, reqQty };
+                }
+                if (possibleAfterCart < availableQty) {
+                    availableQty = possibleAfterCart;
+                    limitingAvailableMaterial = { matId: ing.matId, name: matInfo.name, unit: matInfo.unit, remaining: netRemaining, reqQty };
+                }
+            });
+
+            if (!hasValidIng || !Number.isFinite(maxQty)) {
+                return { hasRecipe: false, maxQty: Infinity, availableQty: Infinity, isOutOfStock: false, isLowStock: false, limitingMaterial: null, limitingAvailableMaterial: null };
+            }
+
+            maxQty = Math.max(0, maxQty);
+            availableQty = Math.max(0, availableQty);
+            return {
+                hasRecipe: true,
+                maxQty,
+                availableQty,
+                isOutOfStock: maxQty <= 0,
+                isLowStock: maxQty > 0 && maxQty <= POS_LOW_STOCK_THRESHOLD,
+                limitingMaterial,
+                limitingAvailableMaterial
+            };
+        }
+
         function addToPosCart(menuId) {
             if (!currentSession || currentSession.role !== 'employee') return;
+            const emp = getEmployeeUser(currentSession.employeeId);
             const lockState = getEmployeeShiftLockState(activeDateKey, currentSession.employeeId);
             if (lockState.locked) {
                 showToast('Absen masuk dulu untuk menggunakan POS.', 'warning');
                 return;
+            }
+            const menuObj = getMenuItemsForOutlet(emp.outletId).find(m => m.id === menuId);
+            if (menuObj) {
+                const st = getPosMenuStockStatus(menuObj, emp.outletId, activeDateKey, emp.name);
+                if (st.isOutOfStock) {
+                    const matName = st.limitingMaterial ? `${st.limitingMaterial.name} (sisa ${st.limitingMaterial.remaining} ${st.limitingMaterial.unit})` : 'bahan baku';
+                    showToast(`Tidak bisa dijual! Stok habis: ${matName}.`, 'error');
+                    return;
+                }
+                if (st.availableQty <= 0) {
+                    const matName = st.limitingAvailableMaterial ? `${st.limitingAvailableMaterial.name} (sisa ${Math.max(0, st.limitingAvailableMaterial.remaining)} ${st.limitingAvailableMaterial.unit})` : 'bahan baku';
+                    showToast(`Stok tidak cukup! ${matName} sudah terpakai di keranjang.`, 'warning');
+                    return;
+                }
             }
             posCart[menuId] = (Number(posCart[menuId]) || 0) + 1;
             renderPosKasir();
         }
 
         function updatePosCartQty(menuId, delta) {
+            if (delta > 0 && currentSession && currentSession.role === 'employee') {
+                const emp = getEmployeeUser(currentSession.employeeId);
+                const menuObj = getMenuItemsForOutlet(emp.outletId).find(m => m.id === menuId);
+                if (menuObj) {
+                    const st = getPosMenuStockStatus(menuObj, emp.outletId, activeDateKey, emp.name);
+                    if (st.isOutOfStock || st.availableQty < delta) {
+                        const lim = st.isOutOfStock ? st.limitingMaterial : st.limitingAvailableMaterial;
+                        const matName = lim ? `${lim.name} (sisa ${Math.max(0, lim.remaining)} ${lim.unit})` : 'bahan baku';
+                        showToast(`Tidak bisa tambah qty! Stok ${matName} tidak mencukupi.`, 'warning');
+                        return;
+                    }
+                }
+            }
             const next = (Number(posCart[menuId]) || 0) + delta;
             if (next <= 0) delete posCart[menuId];
             else posCart[menuId] = next;
@@ -9500,6 +9679,29 @@
             const sales = getOrInitOutletSales(activeDateKey, emp.outletId);
             if (!sales.entries) sales.entries = {};
             if (!opname.entries) opname.entries = {};
+
+            // Validasi ketersediaan stok Takaran Potong Stok POS sebelum checkout
+            const requiredMats = {};
+            itemsInCart.forEach(([menuId, rawQty]) => {
+                const qty = Math.max(0, Number(rawQty) || 0);
+                const menuObj = menuMap[menuId];
+                if (!menuObj || qty <= 0) return;
+                const recipe = getDefaultIngredientsForMenu(menuObj);
+                recipe.forEach(ing => {
+                    const req = Math.round((qty * (Number(ing.qty) || 0)) * 100) / 100;
+                    if (!ing.matId || req <= 0) return;
+                    requiredMats[ing.matId] = Math.round(((requiredMats[ing.matId] || 0) + req) * 100) / 100;
+                });
+            });
+            for (const [matId, neededQty] of Object.entries(requiredMats)) {
+                const entry = opname.entries[matId] || { initial: 0, in: 0, out: 0 };
+                const remaining = Math.round(((Number(entry.initial) || 0) + (Number(entry.in) || 0) - (Number(entry.out) || 0)) * 100) / 100;
+                if (remaining < neededQty) {
+                    const matInfo = getPosMaterialInfo(matId);
+                    showToast(`Checkout dibatalkan! Stok "${matInfo.name}" tidak cukup (sisa ${remaining} ${matInfo.unit}, butuh ${neededQty} ${matInfo.unit}).`, 'error');
+                    return;
+                }
+            }
 
             let trxTotalRp = 0;
             itemsInCart.forEach(([menuId, rawQty]) => {
@@ -9646,26 +9848,51 @@
                     grid.innerHTML = menuItems.map(item => {
                         const imgSrc = item.imageUrl || getPosImageFallback(item.name);
                         const safeNameAttr = escapeHtml(item.name).replace(/'/g, '');
+                        const stockStatus = getPosMenuStockStatus(item, emp.outletId, activeDateKey, emp.name);
+                        const isBlocked = lockState.locked || stockStatus.isOutOfStock;
                         const badge = item.bestSeller
-                            ? `<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-amber-400 text-brand-ink text-[9px] font-black shadow-xs">BEST SELLER</span>`
+                            ? `<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-full bg-amber-400 text-brand-ink text-[9px] font-black shadow-xs z-10">BEST SELLER</span>`
+                            : '';
+                        let stockBadge = '';
+                        if (stockStatus.hasRecipe) {
+                            if (stockStatus.isOutOfStock) {
+                                stockBadge = `<span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-red-600 text-white text-[9px] font-black shadow-xs z-10">HABIS</span>`;
+                            } else if (stockStatus.isLowStock) {
+                                stockBadge = `<span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-amber-500 text-white text-[9px] font-black shadow-xs z-10">MENIPIS • ${stockStatus.maxQty}</span>`;
+                            } else {
+                                stockBadge = `<span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-emerald-600/90 text-white text-[9px] font-extrabold shadow-xs z-10">Sisa ${stockStatus.maxQty}</span>`;
+                            }
+                        }
+                        const outOverlay = stockStatus.isOutOfStock
+                            ? `<div class="absolute inset-0 bg-black/35 flex items-center justify-center z-[5]"><span class="px-2.5 py-1 rounded-lg bg-red-600/95 text-white text-[10px] font-black tracking-wide shadow">STOK HABIS</span></div>`
+                            : '';
+                        const stockMeta = stockStatus.hasRecipe
+                            ? (stockStatus.isOutOfStock
+                                ? `<div class="text-[9px] font-bold text-red-600 truncate mt-0.5">Habis: ${escapeHtml(stockStatus.limitingMaterial?.name || 'Bahan baku')}</div>`
+                                : (stockStatus.isLowStock
+                                    ? `<div class="text-[9px] font-bold text-amber-600 truncate mt-0.5">Menipis: sisa ${stockStatus.maxQty} (${escapeHtml(stockStatus.limitingMaterial?.name || '')})</div>`
+                                    : `<div class="text-[9px] font-semibold text-gray-500 truncate mt-0.5">Sisa stok: ${stockStatus.maxQty} porsi</div>`))
                             : '';
                         return `
-                            <button type="button" onclick="addToPosCart('${item.id}')" ${lockState.locked ? 'disabled' : ''}
-                                class="group rounded-2xl border border-brand-sageBorder bg-white hover:border-brand-teal hover:shadow-md overflow-hidden text-left transition flex flex-col disabled:opacity-50">
+                            <button type="button" onclick="addToPosCart('${item.id}')" ${isBlocked ? 'disabled' : ''}
+                                class="group rounded-2xl border ${stockStatus.isOutOfStock ? 'border-red-200 bg-gray-50 opacity-75 cursor-not-allowed' : (stockStatus.isLowStock ? 'border-amber-300 bg-white hover:border-amber-500' : 'border-brand-sageBorder bg-white hover:border-brand-teal')} hover:shadow-md overflow-hidden text-left transition flex flex-col disabled:opacity-60">
                                 <div class="relative w-full aspect-[4/3] bg-brand-sageBg overflow-hidden">
                                     ${badge}
+                                    ${stockBadge}
+                                    ${outOverlay}
                                     <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.name)}" loading="lazy"
                                         onerror="this.onerror=null;this.src=getPosImageFallback('${safeNameAttr}');"
-                                        class="w-full h-full object-cover group-hover:scale-105 transition duration-200">
+                                        class="w-full h-full object-cover ${stockStatus.isOutOfStock ? 'grayscale' : 'group-hover:scale-105'} transition duration-200">
                                 </div>
                                 <div class="p-2.5 flex-1 flex flex-col justify-between gap-1">
                                     <div>
                                         <div class="text-[9px] font-extrabold uppercase tracking-wide text-brand-teal truncate">${escapeHtml(item.category || 'Menu')}</div>
                                         <div class="text-xs font-extrabold text-brand-ink leading-tight line-clamp-2 mt-0.5">${escapeHtml(item.name)}</div>
+                                        ${stockMeta}
                                     </div>
                                     <div class="flex items-center justify-between gap-1 pt-1">
-                                        <span class="text-xs font-black text-brand-teal">${formatRupiah(item.price)}</span>
-                                        <span class="px-2 py-0.5 rounded-full bg-brand-teal text-white text-[10px] font-extrabold">+</span>
+                                        <span class="text-xs font-black ${stockStatus.isOutOfStock ? 'text-gray-400' : 'text-brand-teal'}">${formatRupiah(item.price)}</span>
+                                        <span class="px-2 py-0.5 rounded-full ${stockStatus.isOutOfStock ? 'bg-red-100 text-red-600' : 'bg-brand-teal text-white'} text-[10px] font-extrabold">${stockStatus.isOutOfStock ? 'HABIS' : '+'}</span>
                                     </div>
                                 </div>
                             </button>
@@ -10150,6 +10377,7 @@
             const mobNav = document.getElementById('mobile-bottom-nav');
             const topOutlet = document.getElementById('top-outlet-locked-wrap');
             const topOwner = document.getElementById('top-owner-badge');
+            if (typeof updateLiveChatFabVisibility === 'function') updateLiveChatFabVisibility();
             const hdrAnnBtn = document.getElementById('header-ann-history-btn');
             const hdrUser = document.getElementById('header-session-user-name');
             const hdrKpiPill = document.getElementById('header-kpi-pill');
@@ -10252,7 +10480,310 @@
         function bootApp() {
             if (!firebaseBooted) {
                 firebaseBooted = true;
-                initFirebaseRealtime();
+                
+        // ==========================================
+        // FITUR LIVE CHAT (HEMAT KUOTA & PERFORMA)
+        // ==========================================
+        let isLiveChatOpen = false;
+        let activeChatRoomId = 'group_all';
+        let unsubscribeLiveChat = null;
+        let lastChatSentAt = 0;
+        let chatMessagesCache = {};
+
+        function getLiveChatCollection() {
+            return collection(fbDb, 'artifacts', appId, 'public', 'data', 'ugiee_chat');
+        }
+
+        function getChatSenderMeta() {
+            if (!currentSession) return null;
+            if (currentSession.role === 'owner') {
+                return {
+                    id: 'owner',
+                    name: 'Owner Pusat',
+                    role: 'owner',
+                    outletId: 'pusat',
+                    outletName: 'Kantor Pusat'
+                };
+            }
+            const emp = getEmployeeUser(currentSession.employeeId);
+            const outlet = getOutletObj(emp.outletId);
+            return {
+                id: emp.id,
+                name: emp.name,
+                role: 'employee',
+                outletId: emp.outletId,
+                outletName: outlet ? outlet.name : 'Outlet'
+            };
+        }
+
+        function populateLiveChatRoomOptions() {
+            const sel = document.getElementById('ugiee-chat-room-select');
+            if (!sel || !currentSession) return;
+
+            const prevVal = activeChatRoomId;
+            let opts = `<option value="group_all">💬 Grup Semua Tim (8 Cabang + Owner)</option>`;
+
+            if (currentSession.role === 'owner') {
+                getEmployeesList().forEach(emp => {
+                    const outName = (getOutletObj(emp.outletId)?.name || '').replace('UGIEE – ', '');
+                    opts += `<option value="dm_owner_${emp.id}">👤 ${escapeHtml(emp.name)} (${escapeHtml(outName)})</option>`;
+                });
+            } else {
+                const emp = getEmployeeUser(currentSession.employeeId);
+                opts += `<option value="dm_owner_${emp.id}">👑 Chat Pribadi ke Owner Pusat</option>`;
+            }
+
+            sel.innerHTML = opts;
+            const validValues = Array.from(sel.options).map(o => o.value);
+            if (validValues.includes(prevVal)) {
+                sel.value = prevVal;
+            } else {
+                activeChatRoomId = 'group_all';
+                sel.value = 'group_all';
+            }
+        }
+
+        function updateLiveChatFabVisibility() {
+            const fab = document.getElementById('ugiee-chat-fab');
+            if (!fab) return;
+            if (currentSession) {
+                fab.classList.remove('hidden');
+            } else {
+                fab.classList.add('hidden');
+                if (isLiveChatOpen) toggleLiveChatModal(false);
+            }
+        }
+
+        function detachLiveChatListener() {
+            if (typeof unsubscribeLiveChat === 'function') {
+                try { unsubscribeLiveChat(); } catch (e) {}
+                unsubscribeLiveChat = null;
+            }
+        }
+
+        function renderLiveChatMessages(messages) {
+            const container = document.getElementById('ugiee-chat-messages');
+            if (!container) return;
+
+            const me = getChatSenderMeta();
+            if (!Array.isArray(messages) || messages.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center gap-1.5 text-gray-400 p-4">
+                        <i data-lucide="message-square" class="w-8 h-8 opacity-50"></i>
+                        <div class="text-xs font-extrabold">Belum ada pesan di ruang ini</div>
+                        <div class="text-[11px]">Kirim pesan singkat untuk memulai koordinasi tim.</div>
+                    </div>
+                `;
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
+
+            container.innerHTML = messages.map(msg => {
+                const isMine = me && msg.senderId === me.id;
+                const isOwner = msg.senderRole === 'owner';
+                const timeText = escapeHtml(msg.timeText || '');
+                const senderLabel = isMine ? 'Anda' : escapeHtml(msg.senderName || 'Pengguna');
+                const outletLabel = (!isMine && !isOwner && msg.outletName)
+                    ? ` • ${escapeHtml(String(msg.outletName).replace('UGIEE – ', ''))}`
+                    : '';
+
+                return `
+                    <div class="flex flex-col ${isMine ? 'items-end' : 'items-start'}" style="animation: fadeIn 0.15s ease-out;">
+                        <div class="max-w-[82%] px-3.5 py-2 rounded-2xl text-xs sm:text-sm leading-relaxed shadow-2xs ${isMine
+                            ? 'bg-brand-teal text-white rounded-br-sm'
+                            : (isOwner ? 'bg-brand-beeLight border border-amber-200 text-brand-ink rounded-bl-sm' : 'bg-white border border-brand-sageBorder text-brand-ink rounded-bl-sm')}">
+                            ${!isMine ? `
+                                <div class="flex items-center gap-1.5 mb-0.5 text-[10px] font-extrabold ${isOwner ? 'text-amber-800' : 'text-brand-teal'}">
+                                    <span>${senderLabel}${outletLabel}</span>
+                                    ${isOwner ? '<span class="px-1.5 py-0.2 rounded bg-brand-bee text-brand-ink text-[9px] font-black">OWNER</span>' : ''}
+                                </div>
+                            ` : ''}
+                            <div class="whitespace-pre-wrap break-words">${escapeHtml(msg.text || '')}</div>
+                            <div class="text-[9px] mt-1 ${isMine ? 'text-white/75 text-right' : 'text-gray-400 text-right'} font-semibold">${timeText}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function subscribeLiveChatRoom(roomId) {
+            detachLiveChatListener();
+            activeChatRoomId = roomId || 'group_all';
+
+            const dot = document.getElementById('ugiee-chat-status-dot');
+            const sub = document.getElementById('ugiee-chat-subtitle');
+
+            if (chatMessagesCache[activeChatRoomId]) {
+                renderLiveChatMessages(chatMessagesCache[activeChatRoomId]);
+            }
+
+            if (!fbDb || !fbUser) {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-300';
+                if (sub) sub.textContent = 'Mode Lokal (Firebase belum terhubung)';
+                renderLiveChatMessages(chatMessagesCache[activeChatRoomId] || []);
+                return;
+            }
+
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-300 animate-pulse';
+            if (sub) sub.textContent = 'Live • Hemat kuota (50 pesan terbaru)';
+
+            try {
+                const q = query(
+                    getLiveChatCollection(),
+                    where('roomId', '==', activeChatRoomId),
+                    orderBy('createdAt', 'desc'),
+                    limit(50)
+                );
+
+                unsubscribeLiveChat = onSnapshot(q, (snapshot) => {
+                    const items = [];
+                    snapshot.forEach(docSnap => {
+                        const d = docSnap.data();
+                        if (d) items.push({ id: docSnap.id, ...d });
+                    });
+                    // Urutkan kronologis (lama -> baru) untuk tampilan chat
+                    items.reverse();
+                    chatMessagesCache[activeChatRoomId] = items;
+                    renderLiveChatMessages(items);
+                }, (err) => {
+                    console.warn('Live Chat listener fallback:', err);
+                    // Fallback tanpa orderBy jika composite index Firestore belum dibuat
+                    try {
+                        const qFallback = query(
+                            getLiveChatCollection(),
+                            where('roomId', '==', activeChatRoomId),
+                            limit(50)
+                        );
+                        unsubscribeLiveChat = onSnapshot(qFallback, (snap2) => {
+                            const items2 = [];
+                            snap2.forEach(ds => {
+                                const d2 = ds.data();
+                                if (d2) items2.push({ id: ds.id, ...d2 });
+                            });
+                            items2.sort((a, b) => (Number(a.createdAtMs) || 0) - (Number(b.createdAtMs) || 0));
+                            chatMessagesCache[activeChatRoomId] = items2;
+                            renderLiveChatMessages(items2);
+                        });
+                    } catch (e2) {
+                        if (dot) dot.className = 'w-2 h-2 rounded-full bg-red-400';
+                        if (sub) sub.textContent = 'Gagal memuat pesan';
+                    }
+                });
+            } catch (e) {
+                console.warn('Gagal subscribe Live Chat:', e);
+            }
+        }
+
+        function toggleLiveChatModal(forceState) {
+            const modal = document.getElementById('ugiee-chat-modal');
+            if (!modal) return;
+            const nextState = typeof forceState === 'boolean' ? forceState : !isLiveChatOpen;
+            isLiveChatOpen = nextState;
+
+            if (nextState) {
+                populateLiveChatRoomOptions();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                subscribeLiveChatRoom(activeChatRoomId);
+                if (window.lucide) lucide.createIcons();
+                setTimeout(() => {
+                    document.getElementById('ugiee-chat-input')?.focus();
+                }, 150);
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                // Lazy listener: tutup koneksi saat modal ditutup untuk hemat kuota read!
+                detachLiveChatListener();
+            }
+        }
+
+        function onLiveChatRoomChange(roomId) {
+            if (!isLiveChatOpen) return;
+            subscribeLiveChatRoom(roomId);
+        }
+
+        function reloadLiveChatRoom() {
+            if (!isLiveChatOpen) return;
+            subscribeLiveChatRoom(activeChatRoomId);
+            showToast('Pesan Live Chat diperbarui.');
+        }
+
+        async function handleSendLiveChatMessage(event) {
+            event.preventDefault();
+            const input = document.getElementById('ugiee-chat-input');
+            const sendBtn = document.getElementById('ugiee-chat-send-btn');
+            const charCount = document.getElementById('ugiee-chat-char-count');
+            if (!input) return;
+
+            const text = input.value.trim();
+            if (!text) return;
+
+            const now = Date.now();
+            if (now - lastChatSentAt < 1000) {
+                showToast('Tunggu sebentar sebelum mengirim pesan berikutnya.', 'warning');
+                return;
+            }
+
+            const me = getChatSenderMeta();
+            if (!me) {
+                showToast('Silakan login terlebih dahulu.', 'error');
+                return;
+            }
+
+            const timeText = `${formatShortTime(getWitaDateObj())} WITA`;
+            const payload = {
+                roomId: activeChatRoomId,
+                senderId: me.id,
+                senderName: me.name,
+                senderRole: me.role,
+                outletName: me.outletName,
+                text: text.slice(0, 500),
+                timeText,
+                createdAtMs: now
+            };
+
+            lastChatSentAt = now;
+            input.value = '';
+            if (charCount) charCount.textContent = '0/500';
+            if (sendBtn) sendBtn.disabled = true;
+
+            try {
+                if (fbDb && fbUser) {
+                    await addDoc(getLiveChatCollection(), {
+                        ...payload,
+                        createdAt: serverTimestamp()
+                    });
+                } else {
+                    if (!chatMessagesCache[activeChatRoomId]) chatMessagesCache[activeChatRoomId] = [];
+                    chatMessagesCache[activeChatRoomId].push({ id: 'local_' + now, ...payload });
+                    renderLiveChatMessages(chatMessagesCache[activeChatRoomId]);
+                    showToast('Tersimpan lokal (belum terhubung ke Cloud).', 'warning');
+                }
+            } catch (err) {
+                console.warn('Gagal kirim pesan Live Chat:', err);
+                showToast('Gagal mengirim pesan. Periksa koneksi internet.', 'error');
+            } finally {
+                if (sendBtn) sendBtn.disabled = false;
+                input.focus();
+            }
+        }
+
+        // Update counter karakter input chat
+        document.addEventListener('input', (e) => {
+            if (e.target && e.target.id === 'ugiee-chat-input') {
+                const counter = document.getElementById('ugiee-chat-char-count');
+                if (counter) counter.textContent = `${e.target.value.length}/500`;
+            }
+        });
+
+        window.toggleLiveChatModal = toggleLiveChatModal;
+        window.onLiveChatRoomChange = onLiveChatRoomChange;
+        window.reloadLiveChatRoom = reloadLiveChatRoom;
+        window.handleSendLiveChatMessage = handleSendLiveChatMessage;
+
+        initFirebaseRealtime();
             }
             try {
                 renderAll();
